@@ -9,6 +9,7 @@ from seasonwatch.presentation import (
     RELEASED_STYLE,
     Presentation,
     Style,
+    format_series_table,
     present_season_check,
     present_season_checks,
 )
@@ -22,6 +23,7 @@ from seasonwatch.season_status import (
     SeasonStatus,
     Unscheduled,
 )
+from seasonwatch.series import Series
 
 
 @pytest.mark.parametrize(
@@ -103,3 +105,15 @@ def test_failed_checks_are_presented_last() -> None:
     presentations = present_season_checks([check_failed, not_announced])
 
     assert presentations[-1].series_title == "Mistyped"
+
+
+def test_format_series_table_links_to_tmdb() -> None:
+    series = Series(tmdb_id=63639, title="The Expanse", last_watched_season=3)
+
+    table = format_series_table([series])
+
+    row_of_the_series = table.splitlines()[3]
+    cells = []
+    for cell in row_of_the_series.strip("│").split("│"):
+        cells.append(cell.strip())
+    assert cells == ["The Expanse", "3", "https://www.themoviedb.org/tv/63639"]
