@@ -12,6 +12,7 @@ from colorama import Fore
 
 from seasonwatch.season_status import (
     DAYS_COUNTED_AS_SOON,
+    CheckFailed,
     ComingLater,
     ComingSoon,
     NotAnnounced,
@@ -31,6 +32,7 @@ class Style:
     terminal_color: str
     shows_notification: bool
     notification_timeout_in_milliseconds: int | None = None
+    reports_an_error: bool = False
 
 
 RELEASED_STYLE: Final[Style] = Style(
@@ -48,6 +50,12 @@ PLAIN_STYLE: Final[Style] = Style(
     rank=3,
     terminal_color=Fore.RESET,
     shows_notification=False,
+)
+FAILURE_STYLE: Final[Style] = Style(
+    rank=4,
+    terminal_color=Fore.RED,
+    shows_notification=False,
+    reports_an_error=True,
 )
 
 
@@ -89,6 +97,12 @@ def present_season_check(season_check: SeasonCheck) -> Presentation:
             series_title = season_check.series_title
             message = f"No season {season_check.season_number} found for {series_title}"
             style = PLAIN_STYLE
+        case CheckFailed(reason=reason):
+            season_number = season_check.season_number
+            series_title = season_check.series_title
+            message = f"Couldn't check for season {season_number} of "
+            message += f"{series_title}: {reason}"
+            style = FAILURE_STYLE
         case _:
             assert_never(status)
 

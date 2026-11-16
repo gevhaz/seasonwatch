@@ -4,6 +4,7 @@ import pytest
 
 from seasonwatch.presentation import (
     COMING_SOON_STYLE,
+    FAILURE_STYLE,
     PLAIN_STYLE,
     RELEASED_STYLE,
     Presentation,
@@ -12,6 +13,7 @@ from seasonwatch.presentation import (
     present_season_checks,
 )
 from seasonwatch.season_status import (
+    CheckFailed,
     ComingLater,
     ComingSoon,
     NotAnnounced,
@@ -51,6 +53,11 @@ from seasonwatch.season_status import (
             "No season 4 found for The Expanse",
             PLAIN_STYLE,
         ),
+        (
+            CheckFailed(reason="404 Client Error"),
+            "Couldn't check for season 4 of The Expanse: 404 Client Error",
+            FAILURE_STYLE,
+        ),
     ],
 )
 def test_present_season_check(
@@ -87,3 +94,12 @@ def test_most_important_checks_are_presented_first() -> None:
     for presentation in presentations:
         listed_titles.append(presentation.series_title)
     assert listed_titles == ["Out Already", "Out Soon", "No Next", "Out Later"]
+
+
+def test_failed_checks_are_presented_last() -> None:
+    check_failed = SeasonCheck("Mistyped", 2, CheckFailed("404 Client Error"))
+    not_announced = SeasonCheck("No Next", 2, NotAnnounced())
+
+    presentations = present_season_checks([check_failed, not_announced])
+
+    assert presentations[-1].series_title == "Mistyped"

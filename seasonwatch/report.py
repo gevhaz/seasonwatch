@@ -1,5 +1,7 @@
 """Telling the user what checking for new seasons resulted in."""
 
+import sys
+
 import gi
 
 gi.require_version("Notify", "0.7")
@@ -15,7 +17,11 @@ def report_season_checks(season_checks: list[SeasonCheck]) -> None:
     Notify.init("Seasonwatch")
 
     for presentation in present_season_checks(season_checks):
-        print(presentation.style.terminal_color + presentation.message)
+        colored_message = presentation.style.terminal_color + presentation.message
+        if presentation.style.reports_an_error:
+            print(colored_message, file=sys.stderr)
+        else:
+            print(colored_message)
 
         if not presentation.style.shows_notification:
             continue
