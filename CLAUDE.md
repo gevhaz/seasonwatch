@@ -1,6 +1,12 @@
 # Code style
 
 - Use very descriptive variable names, even if they're long.
+- Choose names so that the code reads as plain English, and check
+  them by reading it aloud. A line like `if season.air_date <= today:`
+  should say what it checks to someone who hasn't seen the code around
+  it. If the sentence is wrong or unclear, e.g. because a variable
+  holds something other than what its name says, rename until it reads
+  right.
 - Don't cram logic into one line. Prefer a plain loop or a named
   variable over a dense comprehension or a long expression.
 - Follow PEP 8 and PEP 257 and write idiomatic Python, e.g. plain
@@ -25,11 +31,18 @@
   saying something that can go stale.
 - Shorter doesn't mean fewer: public functions and functions with
   non-obvious behavior still get a docstring.
+- If a short function needs more than a one-line docstring, or a
+  comment, to be understood, fix its name or move out what doesn't
+  belong in it instead of explaining more.
 
 # Platforms
 
 - Only Linux is supported, so e.g. libnotify and XDG paths can be used
   without a fallback for other platforms.
+
+# Tests
+
+- When a new test covers what an old one did, remove the old one.
 
 # Spellcheck
 
@@ -41,6 +54,8 @@
 - Write pull request descriptions and commit messages for a reader who
   reads them first, to get oriented, and only then looks at the code.
   Don't assume they already have a specific part of the code in mind.
+- Say who does what, e.g. "`main()` prints the error", not "the error
+  is printed".
 
 # Commits
 
@@ -59,21 +74,4 @@
 
 # Pull requests
 
-- Start the description with the problem, then explain why the change
-  fixes it.
-- Link the issues it fixes with a closing keyword, e.g. "Closes #84",
-  so they're closed when the pull request is merged.
-- When the change shows in the terminal, show it with a few lines of
-  real output.
-- Name the decisions and trade-offs, and the cases the change still
-  doesn't handle.
-- Mention checks done by hand that CI doesn't repeat, e.g. checking
-  that a desktop notification shows up. Don't mention the automated
-  ones.
-- Leave out what the diff, the commit list or CI already shows, e.g.
-  that the checks pass, a summary of each commit, or a list of renamed
-  and removed functions.
-- Keep the description in proportion to the change. A small fix gets a
-  few sentences.
-- Write in prose. Use headings only when the description is long enough
-  that a reader needs to skip to a part.
+- Follow the rules in @CONTRIBUTING.md.
