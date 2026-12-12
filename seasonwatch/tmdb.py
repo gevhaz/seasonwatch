@@ -9,6 +9,10 @@ from requests import HTTPError, RequestException, Session
 from seasonwatch.constants import Constants
 from seasonwatch.exceptions import SeasonwatchException, TmdbResponseError
 
+# requests waits forever by default. This limits both how long it waits
+# for a connection and how long it waits for each part of the response.
+REQUEST_TIMEOUT_SECONDS = 10
+
 
 @dataclass(frozen=True)
 class Season:
@@ -89,7 +93,7 @@ def fetch_season(
     """
     url = f"{Constants.API_BASE_URL}/tv/{series_id}"
     try:
-        response = session.get(url)
+        response = session.get(url, timeout=REQUEST_TIMEOUT_SECONDS)
         response.raise_for_status()
         series_data = response.json()
     except HTTPError as e:
@@ -124,7 +128,7 @@ def check_token(tmdb_token: str) -> None:
     url = f"{Constants.API_BASE_URL}/movie/11"
     try:
         session = create_session(tmdb_token)
-        response = session.get(url)
+        response = session.get(url, timeout=REQUEST_TIMEOUT_SECONDS)
         response.raise_for_status()
     except HTTPError as e:
         if e.response is not None and e.response.status_code == 401:
