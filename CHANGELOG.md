@@ -30,6 +30,10 @@
   entered when adding it, no longer stops the other shows from being checked.
   The failure is reported for that show only, and Seasonwatch exits with
   status 1.
+- With `XDG_DATA_HOME` set, the database and its backups are stored in a
+  `seasonwatch` folder in it instead of directly in it. A database in the old
+  place is moved the first time this version runs, unless it has no table of
+  TV shows and so probably belongs to another program.
 
 ## [0.3.2] - 2025-12-09
 
