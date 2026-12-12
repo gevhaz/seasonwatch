@@ -1,9 +1,13 @@
+import socket
 from datetime import date
 
 import pytest
+from requests import Session
 
-from seasonwatch.exceptions import SeasonwatchException
-from seasonwatch.tmdb import Season, find_season, parse_season
+from seasonwatch import tmdb
+from seasonwatch.constants import Constants
+from seasonwatch.exceptions import SeasonwatchException, TmdbResponseError
+from seasonwatch.tmdb import Season, fetch_season, find_season, parse_season
 
 
 def test_parse_season_with_air_date() -> None:
@@ -77,3 +81,20 @@ def test_find_season_ignores_malformed_data_for_other_seasons() -> None:
 def test_find_season_rejects_malformed_series(malformed_series_data: object) -> None:
     with pytest.raises(SeasonwatchException):
         find_season(malformed_series_data, season_number=1)
+
+
+def test_fetch_season_gives_up_when_tmdb_does_not_answer(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # The kernel accepts connections to a listening socket by itself, so
+    # requests can connect but never gets a response.
+    with socket.create_server(("127.0.0.1", 0)) as server_that_never_answers:
+        host, port = server_that_never_answers.getsockname()
+        monkeypatch.setattr(Constants, "API_BASE_URL", f"http://{host}:{port}")
+        monkeypatch.setattr(tmdb, "REQUEST_TIMEOUT_SECONDS", 0.1)
+
+        with pytest.raises(SeasonwatchException, match="timed out") as raised:
+            fetch_season(Session(), series_id=63639, season_number=4)
+
+    # Not getting an answer ends the whole check, like not reaching TMDB.
+    assert not isinstance(raised.value, TmdbResponseError)
