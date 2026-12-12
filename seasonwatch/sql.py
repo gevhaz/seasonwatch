@@ -276,6 +276,42 @@ def move_database_from_old_location(database_path: Path) -> Path | None:
     return old_database_path
 
 
+BACKUP_TIME_FORMAT: Final[str] = "%Y-%m-%d_%H-%M-%S"
+
+
+def parse_backup_time(file_name: str, database_file_name: str) -> datetime | None:
+    """Return when the backup with the file name was made.
+
+    Returns None if the name isn't that of a backup of the database,
+    e.g. ``2026-12-12_20-57-31_database.sqlite`` for ``database.sqlite``.
+    """
+    backup_suffix = f"_{database_file_name}"
+    if not file_name.endswith(backup_suffix):
+        return None
+    time_text = file_name.removesuffix(backup_suffix)
+    try:
+        return datetime.strptime(time_text, BACKUP_TIME_FORMAT)
+    except ValueError:
+        return None
+
+
+def remove_old_backups(database_path: Path) -> None:
+    """Delete all but the newest ``N_BACKUPS`` backups of the database.
+
+    Other files next to the database are left alone.
+    """
+    backups_with_times = []
+    for path in database_path.parent.iterdir():
+        backup_time = parse_backup_time(path.name, database_path.name)
+        if backup_time is not None and path.is_file():
+            backups_with_times.append((backup_time, path))
+
+    backups_with_times.sort(reverse=True)
+    old_backups_with_times = backups_with_times[N_BACKUPS:]
+    for _, old_backup_path in old_backups_with_times:
+        old_backup_path.unlink()
+
+
 def backup_database(database_path: Path) -> None:
     """Copy the database to a dated file next to it and remove old copies.
 
@@ -287,17 +323,10 @@ def backup_database(database_path: Path) -> None:
         # Nothing to backup if data directory doesn't exist
         return
     if database_path.exists():
-        timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-        backup_path = data_directory / f"{timestamp}_{database_path.name}"
+        backup_time_text = datetime.now().strftime(BACKUP_TIME_FORMAT)
+        backup_path = data_directory / f"{backup_time_text}_{database_path.name}"
         shutil.copyfile(database_path, backup_path)
-
-    dir_content = os.listdir(data_directory)
-    dir_content.remove(database_path.name)
-    dir_content.sort(reverse=True)
-    files_to_remove = set(dir_content).difference(set(dir_content[0:N_BACKUPS]))
-    for file in files_to_remove:
-        if "database" in file:
-            os.remove(data_directory / file)
+    remove_old_backups(database_path)
 
 
 def add_series(connection: apsw.Connection, series: Series) -> None:
