@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import apsw
 import pytest
 
@@ -6,7 +8,9 @@ from seasonwatch.series import Series
 from seasonwatch.sql import (
     SCHEMA_MIGRATIONS,
     add_series,
+    find_data_directory,
     migrate_schema,
+    move_database_from_old_location,
     read_all_series,
     read_schema_version,
     remove_series,
@@ -185,3 +189,97 @@ def test_remove_series_removes_only_that_series() -> None:
     remove_series(connection, THE_EXPANSE.tmdb_id)
 
     assert read_all_series(connection) == [GAME_OF_THRONES]
+
+
+def test_data_directory_is_seasonwatch_in_xdg_data_home(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("XDG_DATA_HOME", "/data")
+    assert find_data_directory() == Path("/data/seasonwatch")
+
+
+@pytest.mark.parametrize("xdg_data_home", ["", "relative/data"])
+def test_data_directory_ignores_empty_or_relative_xdg_data_home(
+    monkeypatch: pytest.MonkeyPatch, xdg_data_home: str
+) -> None:
+    monkeypatch.setenv("HOME", "/home/user")
+    monkeypatch.setenv("XDG_DATA_HOME", xdg_data_home)
+    assert find_data_directory() == Path("/home/user/.local/share/seasonwatch")
+
+
+def test_data_directory_without_xdg_data_home(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("HOME", "/home/user")
+    monkeypatch.delenv("XDG_DATA_HOME", raising=False)
+    assert find_data_directory() == Path("/home/user/.local/share/seasonwatch")
+
+
+def create_database_file(path: Path) -> None:
+    connection = apsw.Connection(str(path))
+    migrate_schema(connection)
+    add_series(connection, THE_EXPANSE)
+    connection.close()
+
+
+def test_database_in_old_location_is_moved_with_its_series(tmp_path: Path) -> None:
+    old_database_path = tmp_path / "database.sqlite"
+    database_path = tmp_path / "seasonwatch" / "database.sqlite"
+    create_database_file(old_database_path)
+
+    moved_from = move_database_from_old_location(database_path)
+
+    assert moved_from == old_database_path
+    assert not old_database_path.exists()
+    connection = apsw.Connection(str(database_path))
+    assert read_all_series(connection) == [THE_EXPANSE]
+    connection.close()
+
+
+@pytest.mark.parametrize(
+    "old_file_content", [b"", b"not a database", b"SQLite format 3\x00 broken"]
+)
+def test_file_in_old_location_that_is_not_a_database_is_left_alone(
+    tmp_path: Path, old_file_content: bytes
+) -> None:
+    old_file_path = tmp_path / "database.sqlite"
+    old_file_path.write_bytes(old_file_content)
+    database_path = tmp_path / "seasonwatch" / "database.sqlite"
+
+    assert move_database_from_old_location(database_path) is None
+    assert old_file_path.read_bytes() == old_file_content
+    assert not database_path.parent.exists()
+
+
+def test_database_of_another_program_in_old_location_is_left_alone(
+    tmp_path: Path,
+) -> None:
+    old_database_path = tmp_path / "database.sqlite"
+    connection = apsw.Connection(str(old_database_path))
+    connection.cursor().execute("CREATE TABLE contacts (name TEXT)")
+    connection.close()
+    database_path = tmp_path / "seasonwatch" / "database.sqlite"
+
+    assert move_database_from_old_location(database_path) is None
+    assert old_database_path.exists()
+    assert not database_path.exists()
+
+
+def test_database_in_old_location_does_not_replace_current_database(
+    tmp_path: Path,
+) -> None:
+    old_database_path = tmp_path / "database.sqlite"
+    create_database_file(old_database_path)
+    database_path = tmp_path / "seasonwatch" / "database.sqlite"
+    database_path.parent.mkdir()
+    database_path.write_bytes(b"current")
+
+    assert move_database_from_old_location(database_path) is None
+    assert old_database_path.exists()
+    assert database_path.read_bytes() == b"current"
+
+
+def test_nothing_is_moved_without_a_database_in_old_location(tmp_path: Path) -> None:
+    database_path = tmp_path / "seasonwatch" / "database.sqlite"
+    assert move_database_from_old_location(database_path) is None
+    assert not (tmp_path / "database.sqlite").exists()

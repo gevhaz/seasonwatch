@@ -96,6 +96,9 @@ def run_subcommand(arguments: Namespace) -> int:
 
     # The database is only touched by the subcommands that use it, and
     # only after the arguments are known to be valid.
+    old_database_path = sql.move_database_from_old_location(sql.DATABASE_PATH)
+    if old_database_path is not None:
+        print(f"Moved the database from {old_database_path} to {sql.DATABASE_PATH}")
     sql.backup_database(sql.DATABASE_PATH)
     connection = sql.open_database(sql.DATABASE_PATH)
     try:

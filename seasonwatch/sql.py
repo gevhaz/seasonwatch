@@ -10,12 +10,23 @@ import apsw
 from seasonwatch.exceptions import SeasonwatchException
 from seasonwatch.series import Series
 
-DATA_DIRECTORY: Final[Path] = Path(
-    os.environ.get(
-        "XDG_DATA_HOME",
-        default=Path.home() / ".local" / "share" / "seasonwatch",
-    )
-)
+
+def find_data_directory() -> Path:
+    """Return the directory for the database and its backups.
+
+    That's ``seasonwatch`` in ``$XDG_DATA_HOME``, or in
+    ``~/.local/share`` if the variable is unset, empty or a relative
+    path.
+    """
+    # The XDG Base Directory Specification says to ignore a relative
+    # path. An empty value becomes Path("."), which is relative too.
+    data_home = Path(os.environ.get("XDG_DATA_HOME", ""))
+    if not data_home.is_absolute():
+        data_home = Path.home() / ".local" / "share"
+    return data_home / "seasonwatch"
+
+
+DATA_DIRECTORY: Final[Path] = find_data_directory()
 DATABASE_FILE: Final[str] = "database.sqlite"
 DATABASE_PATH: Final[Path] = DATA_DIRECTORY / DATABASE_FILE
 
@@ -219,6 +230,50 @@ def open_database(database_path: Path) -> apsw.Connection:
     connection = apsw.Connection(str(database_path))
     migrate_schema(connection)
     return connection
+
+
+def has_series_table(path: Path) -> bool:
+    """Return whether the file is an SQLite database with a series table.
+
+    Gives False for a missing file or one that isn't an SQLite database.
+    """
+    try:
+        connection = apsw.Connection(str(path), flags=apsw.SQLITE_OPEN_READONLY)
+        try:
+            matching_tables = (
+                connection.cursor()
+                .execute(
+                    "SELECT name FROM sqlite_master "
+                    "WHERE type = 'table' AND name = :table_name",
+                    {"table_name": SERIES_TABLE},
+                )
+                .fetchall()
+            )
+        finally:
+            connection.close()
+    except apsw.Error:
+        return False
+    return len(matching_tables) > 0
+
+
+def move_database_from_old_location(database_path: Path) -> Path | None:
+    """Move a database stored directly in ``$XDG_DATA_HOME`` to the path.
+
+    The old location is the parent of the directory of
+    ``database_path``. Returns the path that the database was moved
+    from, or None if nothing was moved. Nothing is moved if there's
+    already a database at ``database_path``, or if the file in the old
+    location has no series table and so probably belongs to another
+    program.
+    """
+    old_database_path = database_path.parent.parent / database_path.name
+    if database_path.exists():
+        return None
+    if not has_series_table(old_database_path):
+        return None
+    database_path.parent.mkdir(parents=True, exist_ok=True)
+    shutil.move(old_database_path, database_path)
+    return old_database_path
 
 
 def backup_database(database_path: Path) -> None:
