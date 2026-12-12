@@ -34,6 +34,8 @@
   `seasonwatch` folder in it instead of directly in it. A database in the old
   place is moved the first time this version runs, unless it has no table of
   TV shows and so probably belongs to another program.
+- Making a backup no longer crashes on the first run, and removes only old
+  backups, never other files with "database" in their name.
 
 ## [0.3.2] - 2025-12-09
 

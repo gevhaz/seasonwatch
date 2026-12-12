@@ -1,3 +1,4 @@
+from datetime import datetime
 from pathlib import Path
 
 import apsw
@@ -6,11 +7,14 @@ import pytest
 from seasonwatch.exceptions import SeasonwatchException
 from seasonwatch.series import Series
 from seasonwatch.sql import (
+    N_BACKUPS,
     SCHEMA_MIGRATIONS,
     add_series,
+    backup_database,
     find_data_directory,
     migrate_schema,
     move_database_from_old_location,
+    parse_backup_time,
     read_all_series,
     read_schema_version,
     remove_series,
@@ -283,3 +287,68 @@ def test_nothing_is_moved_without_a_database_in_old_location(tmp_path: Path) -> 
     database_path = tmp_path / "seasonwatch" / "database.sqlite"
     assert move_database_from_old_location(database_path) is None
     assert not (tmp_path / "database.sqlite").exists()
+
+
+def test_backup_time_is_parsed_from_backup_name() -> None:
+    backup_time = parse_backup_time(
+        "2026-12-12_20-57-31_database.sqlite", "database.sqlite"
+    )
+    assert backup_time == datetime(2026, 12, 12, 20, 57, 31)
+
+
+@pytest.mark.parametrize(
+    "file_name",
+    [
+        "database.sqlite",
+        "akonadi_database.db",
+        "old_database.sqlite",
+        "2026-12-12_20-57-31_database.sqlite.bak",
+        "2026-13-12_20-57-31_database.sqlite",
+    ],
+)
+def test_name_that_is_not_a_backup_has_no_backup_time(file_name: str) -> None:
+    assert parse_backup_time(file_name, "database.sqlite") is None
+
+
+def create_backup_files(directory: Path, count: int) -> list[Path]:
+    """Create empty backup files a day apart, oldest first."""
+    backup_paths = []
+    for day in range(1, count + 1):
+        backup_path = directory / f"2020-01-{day:02}_00-00-00_database.sqlite"
+        backup_path.touch()
+        backup_paths.append(backup_path)
+    return backup_paths
+
+
+def test_backup_removes_oldest_backups_and_keeps_other_files(tmp_path: Path) -> None:
+    database_path = tmp_path / "database.sqlite"
+    database_path.write_bytes(b"current")
+    old_backup_paths = create_backup_files(tmp_path, N_BACKUPS + 2)
+    other_file_path = tmp_path / "akonadi_database.db"
+    other_file_path.touch()
+    # Named like the oldest backup, but a directory can't be one.
+    directory_with_backup_name = tmp_path / "2019-01-01_00-00-00_database.sqlite"
+    directory_with_backup_name.mkdir()
+
+    backup_database(database_path)
+
+    # The new backup is the newest, so three of the old ones are too old.
+    for removed_backup_path in old_backup_paths[:3]:
+        assert not removed_backup_path.exists()
+    for kept_backup_path in old_backup_paths[3:]:
+        assert kept_backup_path.exists()
+    assert database_path.exists()
+    assert other_file_path.exists()
+    assert directory_with_backup_name.is_dir()
+    # The kept backups, the new backup, and the three entries above.
+    assert len(list(tmp_path.iterdir())) == N_BACKUPS + 3
+
+
+def test_backup_without_database_keeps_existing_backups(tmp_path: Path) -> None:
+    old_backup_paths = create_backup_files(tmp_path, 3)
+
+    backup_database(tmp_path / "database.sqlite")
+
+    for old_backup_path in old_backup_paths:
+        assert old_backup_path.exists()
+    assert len(list(tmp_path.iterdir())) == 3
