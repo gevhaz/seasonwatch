@@ -12,7 +12,6 @@ PyYAML = "^6.0"
 colorama = "^0.4.5"
 PyGObject = "^3.42.1"
 apsw = "^3.38.5"
-prettytable = "^3.7.0"
 requests = "^2.31.0"
 
 [tool.poetry.dev-dependencies]
