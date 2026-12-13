@@ -4,12 +4,12 @@ Nothing here prints or notifies, so it can be used without the desktop
 notification library.
 """
 
+import unicodedata
 from dataclasses import dataclass
 from operator import attrgetter
 from typing import Final
 
 from colorama import Fore
-from prettytable.prettytable import SINGLE_BORDER, PrettyTable
 
 from seasonwatch.season_status import (
     DAYS_COUNTED_AS_SOON,
@@ -129,11 +129,46 @@ def present_season_checks(season_checks: list[SeasonCheck]) -> list[Presentation
 
 def format_series_table(all_series: list[Series]) -> str:
     """Return a table of the given series with a link to each one on TMDB."""
-    table = PrettyTable()
-    table.field_names = ["Title", "Last watched season", "Hyperlink"]
+    rows = []
     for series in all_series:
         hyperlink = f"https://www.themoviedb.org/tv/{series.tmdb_id}"
-        table.add_row([series.title, series.last_watched_season, hyperlink])
-    table.set_style(SINGLE_BORDER)
-    table.align = "l"
-    return str(table.get_string())
+        rows.append([series.title, str(series.last_watched_season), hyperlink])
+    return format_table(["Title", "Last watched season", "Hyperlink"], rows)
+
+
+def format_table(header: list[str], rows: list[list[str]]) -> str:
+    """Return the rows as left-aligned columns under an underlined header.
+
+    For example:
+
+        Title        Season
+        ───────────  ──────
+        The Expanse  3
+    """
+    column_widths = []
+    for column in zip(header, *rows):
+        cell_widths = [display_width(cell) for cell in column]
+        column_widths.append(max(cell_widths))
+    header_underline = ["─" * width for width in column_widths]
+
+    lines = []
+    for row in [header, header_underline, *rows]:
+        padded_cells = []
+        for cell, column_width in zip(row, column_widths):
+            padded_cells.append(cell + " " * (column_width - display_width(cell)))
+        lines.append("  ".join(padded_cells).rstrip())
+    return "\n".join(lines)
+
+
+def display_width(text: str) -> int:
+    """Return how many columns of a terminal the text takes up.
+
+    Wide characters, such as the ones in "東京", take up two columns each.
+    """
+    width = 0
+    for character in text:
+        if unicodedata.east_asian_width(character) in ("W", "F"):
+            width += 2
+        else:
+            width += 1
+    return width

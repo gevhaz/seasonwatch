@@ -10,6 +10,7 @@ from seasonwatch.presentation import (
     Presentation,
     Style,
     format_series_table,
+    format_table,
     present_season_check,
     present_season_checks,
 )
@@ -112,8 +113,19 @@ def test_format_series_table_links_to_tmdb() -> None:
 
     table = format_series_table([series])
 
-    row_of_the_series = table.splitlines()[3]
-    cells = []
-    for cell in row_of_the_series.strip("│").split("│"):
-        cells.append(cell.strip())
-    assert cells == ["The Expanse", "3", "https://www.themoviedb.org/tv/63639"]
+    assert table.splitlines() == [
+        "Title        Last watched season  Hyperlink",
+        "───────────  ───────────────────  ───────────────────────────────────",
+        "The Expanse  3                    https://www.themoviedb.org/tv/63639",
+    ]
+
+
+def test_format_table_aligns_columns_after_wide_characters() -> None:
+    table = format_table(["Title", "Season"], [["東京", "1"], ["Tokyo", "2"]])
+
+    assert table.splitlines() == [
+        "Title  Season",
+        "─────  ──────",
+        "東京   1",
+        "Tokyo  2",
+    ]
