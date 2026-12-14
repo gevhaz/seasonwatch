@@ -24,9 +24,11 @@ def load_configuration() -> ConfigParser:
     configuration.read(Constants.CONFIG_PATH)
     if not configuration.has_section(TOKENS_SECTION):
         configuration.add_section(TOKENS_SECTION)
-        # Appending should preserve comments that the user has written.
+        # Append only the new section header: writing the whole
+        # configuration would repeat the sections already in the file,
+        # and appending keeps the comments that the user has written.
         with open(Constants.CONFIG_PATH, mode="a") as config_file:
-            configuration.write(config_file)
+            config_file.write(f"\n[{TOKENS_SECTION}]\n")
     return configuration
 
 
