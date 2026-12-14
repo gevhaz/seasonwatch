@@ -7,19 +7,43 @@ from seasonwatch.exceptions import SeasonwatchException
 from seasonwatch.series import Series
 
 
+def parse_menu_selection(selection_text: str, number_of_choices: int) -> set[int]:
+    """Parse comma-separated menu numbers, e.g. "0, 2," into {0, 2}.
+
+    Spaces around a number and empty parts are ignored, so empty input
+    selects nothing.
+
+    :raises SeasonwatchException: If a part isn't a number, or isn't
+        between 0 and `number_of_choices` - 1.
+    """
+    selected_indices: set[int] = set()
+    for part in selection_text.split(","):
+        stripped_part = part.strip()
+        if stripped_part == "":
+            continue
+        try:
+            index = int(stripped_part)
+        except ValueError:
+            raise SeasonwatchException(f"'{stripped_part}' isn't a number in the menu")
+        if not 0 <= index < number_of_choices:
+            raise SeasonwatchException(f"{index} isn't a number in the menu")
+        selected_indices.add(index)
+    return selected_indices
+
+
 def step_up_series(connection: apsw.Connection) -> None:
     """Increase 'current season' of a TV show by 1."""
     all_series = sql.read_all_series(connection)
     for index, series in enumerate(all_series):
         print(f"[{index}] {series.title}")
-    selection: list[str] = input(
+    selection_text = input(
         "Select the shows you want to step up the current season of, separated by "
         "commas: "
-    ).split(",")
+    )
+    selected_indices = parse_menu_selection(selection_text, len(all_series))
 
-    for index, series in enumerate(all_series):
-        if str(index) not in selection:
-            continue
+    for index in sorted(selected_indices):
+        series = all_series[index]
         sql.step_up_series(connection, series.tmdb_id)
         print(f"Successfully stepped up '{series.title}'.")
 
@@ -29,13 +53,11 @@ def remove_series(connection: apsw.Connection) -> None:
     all_series = sql.read_all_series(connection)
     for index, series in enumerate(all_series):
         print(f"[{index}] {series.title}")
-    selection: list[str] = input(
-        "Select the shows you want to remove, separated by commas: "
-    ).split(",")
+    selection_text = input("Select the shows you want to remove, separated by commas: ")
+    selected_indices = parse_menu_selection(selection_text, len(all_series))
 
-    for index, series in enumerate(all_series):
-        if str(index) not in selection:
-            continue
+    for index in sorted(selected_indices):
+        series = all_series[index]
         sql.remove_series(connection, series.tmdb_id)
         print(f"Successfully deleted '{series.title}'.")
 

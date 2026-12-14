@@ -52,7 +52,7 @@ def manage_series(arguments: Namespace, connection: apsw.Connection) -> int:
     Returns the exit status.
 
     :raises SeasonwatchException: If the user enters something that
-        can't be used when adding a series.
+        the menus can't use.
     """
     if arguments.add:
         series_menu.add_series(connection)
