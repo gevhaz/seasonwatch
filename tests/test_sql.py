@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, tzinfo
 from pathlib import Path
 
 import apsw
@@ -352,3 +352,26 @@ def test_backup_without_database_keeps_existing_backups(tmp_path: Path) -> None:
     for old_backup_path in old_backup_paths:
         assert old_backup_path.exists()
     assert len(list(tmp_path.iterdir())) == 3
+
+
+class FrozenDatetime(datetime):
+    """A datetime whose ``now()`` is always the same second."""
+
+    @classmethod
+    def now(cls, tz: tzinfo | None = None) -> "FrozenDatetime":
+        return cls(2026, 12, 12, 20, 57, 31)
+
+
+def test_backup_in_same_second_keeps_earlier_backup(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("seasonwatch.sql.datetime", FrozenDatetime)
+    database_path = tmp_path / "database.sqlite"
+    database_path.write_bytes(b"before first run")
+    backup_database(database_path)
+    database_path.write_bytes(b"after first run")
+
+    backup_database(database_path)
+
+    backup_path = tmp_path / "2026-12-12_20-57-31_database.sqlite"
+    assert backup_path.read_bytes() == b"before first run"

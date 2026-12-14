@@ -316,7 +316,8 @@ def backup_database(database_path: Path) -> None:
     """Copy the database to a dated file next to it and remove old copies.
 
     Does nothing if the directory of the database doesn't exist. At
-    most ``N_BACKUPS`` copies are kept.
+    most ``N_BACKUPS`` copies are kept. If a backup was already made
+    in the same second, that one is kept and no new copy is made.
     """
     data_directory = database_path.parent
     if not data_directory.exists():
@@ -325,7 +326,16 @@ def backup_database(database_path: Path) -> None:
     if database_path.exists():
         backup_time_text = datetime.now().strftime(BACKUP_TIME_FORMAT)
         backup_path = data_directory / f"{backup_time_text}_{database_path.name}"
-        shutil.copyfile(database_path, backup_path)
+        # Mode "x" fails if the file exists, so an earlier backup with
+        # the same name isn't overwritten.
+        try:
+            with (
+                open(database_path, "rb") as database_file,
+                open(backup_path, "xb") as backup_file,
+            ):
+                shutil.copyfileobj(database_file, backup_file)
+        except FileExistsError:
+            pass
     remove_old_backups(database_path)
 
 
