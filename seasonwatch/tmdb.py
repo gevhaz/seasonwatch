@@ -80,6 +80,26 @@ def find_season(series_data: Any, season_number: int) -> Season | None:
     return None
 
 
+def fetch_series_details(session: Session, series_id: int) -> Any:
+    """Return TMDB's details of a series, as parsed from JSON.
+
+    :raises TmdbResponseError: If TMDB responds with an error, e.g.
+        because it has no series with the ID.
+    :raises SeasonwatchException: If TMDB can't be reached.
+    """
+    url = f"{Constants.API_BASE_URL}/tv/{series_id}"
+    try:
+        response = session.get(url, timeout=REQUEST_TIMEOUT_SECONDS)
+        response.raise_for_status()
+        return response.json()
+    except HTTPError as e:
+        if e.response is not None and e.response.status_code == 404:
+            raise TmdbResponseError(f"TMDB has no TV show with the ID {series_id}.")
+        raise TmdbResponseError(f"TMDB answered with an error: {e}")
+    except RequestException as e:
+        raise SeasonwatchException(f"There was an error fetching {url}: {e}")
+
+
 def fetch_season(
     session: Session,
     series_id: int,
@@ -91,19 +111,34 @@ def fetch_season(
         data that can't be parsed.
     :raises SeasonwatchException: If TMDB can't be reached.
     """
-    url = f"{Constants.API_BASE_URL}/tv/{series_id}"
-    try:
-        response = session.get(url, timeout=REQUEST_TIMEOUT_SECONDS)
-        response.raise_for_status()
-        series_data = response.json()
-    except HTTPError as e:
-        raise TmdbResponseError(
-            f"Failed connecting to TMDB for new seasons information: {e}"
-        )
-    except RequestException as e:
-        raise SeasonwatchException(f"There was an error fetching {url}: {e}")
-
+    series_data = fetch_series_details(session, series_id)
     return find_season(series_data, season_number)
+
+
+def parse_series_name(series_data: Any) -> str:
+    """Return the name of a series from TMDB's details of it.
+
+    :raises TmdbResponseError: If the details have no name.
+    """
+    if not isinstance(series_data, dict):
+        raise TmdbResponseError(f"Can't parse series from TMDB: {series_data}")
+    series_name = series_data.get("name")
+    if not isinstance(series_name, str) or series_name == "":
+        raise TmdbResponseError(
+            f"Malformed series name returned from TMDB: {series_name}"
+        )
+    return series_name
+
+
+def fetch_series_name(session: Session, series_id: int) -> str:
+    """Return the name that TMDB has for a series.
+
+    :raises TmdbResponseError: If TMDB has no series with the ID, or
+        responds with data that can't be parsed.
+    :raises SeasonwatchException: If TMDB can't be reached.
+    """
+    series_data = fetch_series_details(session, series_id)
+    return parse_series_name(series_data)
 
 
 def create_session(tmdb_token: str) -> Session:

@@ -1,5 +1,7 @@
 import socket
+import threading
 from datetime import date
+from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import pytest
 from requests import Session
@@ -7,7 +9,14 @@ from requests import Session
 from seasonwatch import tmdb
 from seasonwatch.constants import Constants
 from seasonwatch.exceptions import SeasonwatchException, TmdbResponseError
-from seasonwatch.tmdb import Season, fetch_season, find_season, parse_season
+from seasonwatch.tmdb import (
+    Season,
+    fetch_season,
+    fetch_series_name,
+    find_season,
+    parse_season,
+    parse_series_name,
+)
 
 
 def test_parse_season_with_air_date() -> None:
@@ -98,3 +107,38 @@ def test_fetch_season_gives_up_when_tmdb_does_not_answer(
 
     # Not getting an answer ends the whole check, like not reaching TMDB.
     assert not isinstance(raised.value, TmdbResponseError)
+
+
+def test_parse_series_name() -> None:
+    assert parse_series_name({"name": "The Expanse", "seasons": []}) == "The Expanse"
+
+
+@pytest.mark.parametrize("malformed_series_data", [None, {}, {"name": ""}, {"name": 1}])
+def test_parse_series_name_rejects_malformed_data(
+    malformed_series_data: object,
+) -> None:
+    with pytest.raises(TmdbResponseError):
+        parse_series_name(malformed_series_data)
+
+
+class NotFoundHandler(BaseHTTPRequestHandler):
+    def do_GET(self) -> None:
+        self.send_response(404)
+        self.end_headers()
+
+    def log_message(self, format: str, *args: object) -> None:
+        pass
+
+
+def test_fetch_series_name_says_when_tmdb_has_no_show_with_the_id(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    with HTTPServer(("127.0.0.1", 0), NotFoundHandler) as server_without_shows:
+        port = server_without_shows.server_port
+        monkeypatch.setattr(Constants, "API_BASE_URL", f"http://127.0.0.1:{port}")
+        server_thread = threading.Thread(target=server_without_shows.handle_request)
+        server_thread.start()
+
+        with pytest.raises(TmdbResponseError, match="no TV show with the ID 1"):
+            fetch_series_name(Session(), series_id=1)
+        server_thread.join()

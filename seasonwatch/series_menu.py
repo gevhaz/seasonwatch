@@ -1,10 +1,12 @@
 """Interactive commands for changing which shows are checked."""
 
 import apsw
+from requests import Session
 
 from seasonwatch import sql
 from seasonwatch.exceptions import SeasonwatchException
 from seasonwatch.series import Series
+from seasonwatch.tmdb import fetch_series_name
 
 
 def parse_menu_selection(selection_text: str, number_of_choices: int) -> set[int]:
@@ -99,22 +101,28 @@ def remove_series(connection: apsw.Connection) -> None:
         print(f"Successfully deleted '{series.title}'.")
 
 
-def add_series(connection: apsw.Connection) -> None:
+def add_series(connection: apsw.Connection, tmdb_session: Session) -> None:
     """Interactively add one or more TV-shows to the database.
 
-    Asks the user for the title, the TMDB ID and the last watched
-    season of each show, and for confirmation before storing it.
+    Asks the user for the TMDB ID of each show, looks it up on TMDB,
+    and asks for the title, which is TMDB's name for it if left empty,
+    and the last watched season. Asks for confirmation before storing
+    the show.
 
     :raises SeasonwatchException: If the ID or the season that the
-        user enters isn't a number.
+        user enters isn't a number, or TMDB has no show with the ID.
     """
     add_more = True
     while add_more:
-        title = input("What the show should be called: ")
         tmdb_id_text = input("ID of the show (after 'tv/' in the URL on TMDB): ")
+        tmdb_id = parse_tmdb_id(tmdb_id_text)
+        tmdb_name = fetch_series_name(tmdb_session, tmdb_id)
+        title = input(f"What the show should be called (empty for '{tmdb_name}'): ")
+        if title == "":
+            title = tmdb_name
         last_season_text = input("Last watched season: ")
         series = Series(
-            tmdb_id=parse_tmdb_id(tmdb_id_text),
+            tmdb_id=tmdb_id,
             title=title,
             last_watched_season=parse_season_number(last_season_text),
         )

@@ -7,6 +7,7 @@ from datetime import date
 
 import apsw
 from colorama import init
+from requests import Session
 
 from seasonwatch import series_menu, sql
 from seasonwatch.checking import check_for_new_seasons
@@ -46,16 +47,32 @@ def configure_tmdb_token(configuration: ConfigParser) -> int:
     return 0
 
 
-def manage_series(arguments: Namespace, connection: apsw.Connection) -> int:
+def create_configured_tmdb_session(configuration: ConfigParser) -> Session:
+    """Return a TMDB session that uses the configured token.
+
+    :raises SeasonwatchException: If no token is configured.
+    """
+    tmdb_token = read_tmdb_token(configuration)
+    if tmdb_token is None:
+        raise SeasonwatchException(
+            "You need to set a TMDB token. Run 'seasonwatch configure'"
+        )
+    return create_session(tmdb_token)
+
+
+def manage_series(
+    arguments: Namespace, connection: apsw.Connection, configuration: ConfigParser
+) -> int:
     """Run the actions of the ``tv`` subcommand that the arguments ask for.
 
     Returns the exit status.
 
     :raises SeasonwatchException: If the user enters something that
-        the menus can't use.
+        the menus can't use, or adding a show needs TMDB and that fails.
     """
     if arguments.add:
-        series_menu.add_series(connection)
+        tmdb_session = create_configured_tmdb_session(configuration)
+        series_menu.add_series(connection, tmdb_session)
     if arguments.remove:
         series_menu.remove_series(connection)
     if arguments.step_up:
@@ -66,14 +83,15 @@ def manage_series(arguments: Namespace, connection: apsw.Connection) -> int:
     return 0
 
 
-def check_series(connection: apsw.Connection, tmdb_token: str) -> int:
+def check_series(connection: apsw.Connection, configuration: ConfigParser) -> int:
     """Check all series for new seasons and tell the user the result.
 
     Returns the exit status, which is 1 if any series couldn't be checked.
 
-    :raises SeasonwatchException: If TMDB can't be reached.
+    :raises SeasonwatchException: If no TMDB token is configured, or
+        TMDB can't be reached.
     """
-    tmdb_session = create_session(tmdb_token)
+    tmdb_session = create_configured_tmdb_session(configuration)
     today = date.today()
     season_checks = check_for_new_seasons(connection, tmdb_session, today)
 
@@ -103,14 +121,8 @@ def run_subcommand(arguments: Namespace) -> int:
     connection = sql.open_database(sql.DATABASE_PATH)
     try:
         if arguments.subparser_name == "tv":
-            return manage_series(arguments, connection)
-
-        # Only checking for new seasons contacts TMDB.
-        tmdb_token = read_tmdb_token(configuration)
-        if tmdb_token is None:
-            print("You need to set a TMDb token. Run 'seasonwatch configure'")
-            return 1
-        return check_series(connection, tmdb_token)
+            return manage_series(arguments, connection, configuration)
+        return check_series(connection, configuration)
     finally:
         connection.close()
 
