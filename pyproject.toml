@@ -40,13 +40,6 @@ module = [
 ]
 ignore_missing_imports = true
 
-[[tool.mypy.overrides]]
-# TODO: Remove once apsw type annotation is fixed:
-# https://github.com/rogerbinns/apsw/issues/438
-module = "apsw"
-follow_imports = "skip"
-follow_imports_for_stubs = true
-
 [tool.ruff.lint]
 select = ["E", "F", "I", "W"]
 
