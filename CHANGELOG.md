@@ -36,6 +36,9 @@
   TV shows and so probably belongs to another program.
 - Making a backup no longer crashes on the first run, and removes only old
   backups, never other files with "database" in their name.
+- Installing Seasonwatch with Python 3.9 fails instead of giving a
+  Seasonwatch that crashes on start, since the package now says that it needs
+  Python 3.10.
 
 ## [0.3.2] - 2025-12-09
 
