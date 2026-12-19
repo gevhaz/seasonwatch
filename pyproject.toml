@@ -19,10 +19,10 @@ seasonwatch = "seasonwatch.app:main"
 
 [dependency-groups]
 dev = [
-    "mypy>=0.981,<0.982",
-    "pytest>=8.3.0,<9",
+    "mypy>=2.5.0",
+    "pytest>=9.2.0",
     "ruff>=0.17.8",
-    "types-requests>=2.31.0.10,<3",
+    "types-requests>=2.33.0.20261030",
 ]
 
 [tool.uv.build-backend]
