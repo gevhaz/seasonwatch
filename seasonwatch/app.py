@@ -119,13 +119,26 @@ def main() -> int:
     """Run the application and return its exit status.
 
     This is the one place that turns an error into a message for the
-    user and a failing exit status.
+    user and a failing exit status. Quitting with Ctrl-C or Ctrl-D, e.g.
+    at a prompt, exits with status 130 or 1 without a traceback.
     """
     arguments = parse_arguments()
     try:
         return run_subcommand(arguments)
     except SeasonwatchException as error:
         print(error, file=sys.stderr)
+        return 1
+    # Each change to the database is its own transaction, which apsw
+    # rolls back if it is interrupted, so the database stays consistent.
+    except KeyboardInterrupt:
+        # End the line that the terminal echoed ^C on. 130 is 128 plus
+        # the number of SIGINT, which shells use for a process that
+        # Ctrl-C stopped.
+        print(file=sys.stderr)
+        return 130
+    except EOFError:
+        # input() raises it when Ctrl-D ends the input.
+        print(file=sys.stderr)
         return 1
 
 
