@@ -7,12 +7,6 @@ class SeasonwatchException(Exception):
     """
 
 
-class ConfigException(SeasonwatchException):
-    """
-    Raised when the configuration cannot be parsed
-    """
-
-
 class TmdbResponseError(SeasonwatchException):
     """
     Raised when TMDB answers a request with an error or with data that
