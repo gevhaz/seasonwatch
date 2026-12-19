@@ -23,10 +23,7 @@ jobs:
           python-version: "3.10"
 
       - name: Install dependencies
-        run: |
-          sudo apt update
-          sudo apt install libgirepository-2.0-dev libcairo2-dev pkg-config
-          uv sync --locked
+        run: uv sync --locked
 
       - name: Lint with ruff
         run: uv run ruff check --output-format github .

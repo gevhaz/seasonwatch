@@ -14,23 +14,10 @@ watchlist!
 
 ## Dependencies
 
-Seasonwatch needs Python 3.10 or later.
-
-For the notifications, Seasonwatch uses `PyGObject`, which uses `pycairo`. pip
-builds both from source when it installs Seasonwatch, and that needs these
-packages:
-
-| What                         | Ubuntu 24.04 or later     | Arch Linux           |
-| ---------------------------- | ------------------------- | -------------------- |
-| C compiler                   | `gcc`                     | `gcc`                |
-| Python headers               | `python3-dev`             | part of `python`     |
-| `girepository` 2.0 headers   | `libgirepository-2.0-dev` | part of `glib2`      |
-| Cairo headers                | `libcairo2-dev`           | `cairo`              |
-| `pkg-config`                 | `pkg-config`              | `pkgconf`            |
-
-To show the notifications, Seasonwatch also needs the introspection data for
-`libnotify`, which is `gir1.2-notify-0.7` on Ubuntu and part of `libnotify` on
-Arch Linux.
+Seasonwatch needs Python 3.10 or later. To show notifications, it also needs
+`notify-send`, which is in `libnotify-bin` on Ubuntu and in `libnotify` on Arch
+Linux. Without it, Seasonwatch prints the results with a warning that it can't
+show notifications.
 
 ## Installation
 

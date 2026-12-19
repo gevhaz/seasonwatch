@@ -15,6 +15,9 @@
   underlined header instead of in a box. Seasonwatch no longer depends on
   `prettytable`.
 - Seasonwatch no longer depends on `PyYAML`, which it didn't use.
+- Notifications are shown with `notify-send` instead of `PyGObject`, so
+  installing Seasonwatch no longer needs a C compiler and development headers.
+  Without `notify-send`, Seasonwatch still prints the results, with a warning.
 - The database is converted to a new layout the first time this version runs.
   Your TV shows are kept, and a backup is made first as usual, but earlier
   versions of Seasonwatch can't use the converted database.
