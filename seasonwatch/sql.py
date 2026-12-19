@@ -330,11 +330,32 @@ def backup_database(database_path: Path) -> None:
 
 
 def add_series(connection: apsw.Connection, series: Series) -> None:
-    """Store a series, replacing any stored series with its ID or title."""
+    """Store a series.
+
+    :raises SeasonwatchException: If a stored series has the same ID or
+        the same title. Nothing is stored then.
+    """
     with connection:
-        connection.cursor().execute(
+        cursor = connection.cursor()
+        for stored_tmdb_id, stored_title in cursor.execute(
             f"""
-            INSERT OR REPLACE INTO {SERIES_TABLE} (
+            SELECT tmdb_id, title
+            FROM {SERIES_TABLE}
+            WHERE tmdb_id = :tmdb_id OR title = :title;
+            """,
+            {"tmdb_id": series.tmdb_id, "title": series.title},
+        ):
+            if stored_tmdb_id == series.tmdb_id:
+                raise SeasonwatchException(
+                    f"'{stored_title}' already has the TMDB ID {stored_tmdb_id}."
+                )
+            raise SeasonwatchException(
+                f"There is already a show called '{stored_title}', with the TMDB "
+                f"ID {stored_tmdb_id}."
+            )
+        cursor.execute(
+            f"""
+            INSERT INTO {SERIES_TABLE} (
                 tmdb_id,
                 title,
                 last_watched_season

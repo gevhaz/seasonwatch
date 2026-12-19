@@ -161,6 +161,25 @@ def test_added_series_are_read_in_the_order_they_were_added() -> None:
     assert read_all_series(connection) == [THE_EXPANSE, GAME_OF_THRONES]
 
 
+@pytest.mark.parametrize(
+    "duplicate_series",
+    [
+        Series(tmdb_id=63639, title="The Expanse (2015)", last_watched_season=0),
+        Series(tmdb_id=1, title="The Expanse", last_watched_season=0),
+    ],
+)
+def test_adding_series_with_stored_id_or_title_is_refused(
+    duplicate_series: Series,
+) -> None:
+    connection = create_up_to_date_database()
+    add_series(connection, THE_EXPANSE)
+
+    with pytest.raises(SeasonwatchException):
+        add_series(connection, duplicate_series)
+
+    assert read_all_series(connection) == [THE_EXPANSE]
+
+
 def test_title_with_apostrophe_is_stored_unchanged() -> None:
     connection = create_up_to_date_database()
     greys_anatomy = Series(tmdb_id=1416, title="Grey's Anatomy", last_watched_season=1)
