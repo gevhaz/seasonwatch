@@ -2,7 +2,11 @@ from pathlib import Path
 
 import pytest
 
-from seasonwatch.report import build_notify_send_command, show_notifications
+from seasonwatch.report import (
+    add_session_bus_if_missing,
+    build_notify_send_command,
+    show_notifications,
+)
 
 
 def test_build_notify_send_command_sets_timeout_only_when_given() -> None:
@@ -81,3 +85,31 @@ def test_show_notifications_warns_once_without_notify_send(
     assert capsys.readouterr().err == (
         "Warning: Can't show notifications, because notify-send isn't installed.\n"
     )
+
+
+def test_add_session_bus_if_missing_sets_address_of_existing_socket(
+    tmp_path: Path,
+) -> None:
+    user_bus_path = tmp_path / "bus"
+    user_bus_path.touch()
+
+    environment = add_session_bus_if_missing({"HOME": "/home/me"}, user_bus_path)
+
+    assert environment == {
+        "HOME": "/home/me",
+        "DBUS_SESSION_BUS_ADDRESS": f"unix:path={user_bus_path}",
+    }
+
+
+def test_add_session_bus_if_missing_keeps_address_that_is_set(tmp_path: Path) -> None:
+    user_bus_path = tmp_path / "bus"
+    user_bus_path.touch()
+    environment = {"DBUS_SESSION_BUS_ADDRESS": "unix:path=/elsewhere"}
+
+    assert add_session_bus_if_missing(environment, user_bus_path) == environment
+
+
+def test_add_session_bus_if_missing_needs_the_socket(tmp_path: Path) -> None:
+    environment = {"HOME": "/home/me"}
+
+    assert add_session_bus_if_missing(environment, tmp_path / "bus") == environment

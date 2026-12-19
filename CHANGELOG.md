@@ -26,6 +26,8 @@
 
 ### Fixed
 
+- Notifications are shown when Seasonwatch is run by cron, if the session bus is
+  in `/run/user`, as it is with systemd.
 - Entering an ID or a season that isn't a number when adding a TV show gives
   an error message instead of a crash.
 - Adding a TV show with an apostrophe in its title, e.g. "Grey's Anatomy", no
