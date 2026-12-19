@@ -19,11 +19,9 @@ seasonwatch = "seasonwatch.app:main"
 
 [dependency-groups]
 dev = [
-    "black>=22.3.0,<23",
-    "isort>=5.10.1,<6",
-    "flake8>=4.0.1,<5",
     "mypy>=0.981,<0.982",
     "pytest>=8.3.0,<9",
+    "ruff>=0.17.8",
     "types-requests>=2.31.0.10,<3",
 ]
 
@@ -49,5 +47,9 @@ module = "apsw"
 follow_imports = "skip"
 follow_imports_for_stubs = true
 
-[tool.isort]
-profile = "black"
+[tool.ruff.lint]
+select = ["E", "F", "I", "W"]
+
+[tool.ruff.lint.per-file-ignores]
+# gi.require_version() has to run before the import from gi.repository.
+"seasonwatch/report.py" = ["E402"]
