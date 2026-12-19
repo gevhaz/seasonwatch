@@ -14,14 +14,19 @@ watchlist!
 
 ## Dependencies
 
-- Python >= 3.10
-- `libgirepository` ([Arch
-  Linux](https://archlinux.org/packages/extra/x86_64/libgirepository/),
-  [Ubuntu](https://packages.ubuntu.com/jammy/libgirepository1.0-dev)) (for
-  showing notifications)
-- `pkg-config` ([Arch
-  Linux](https://archlinux.org/packages/core/x86_64/pkgconf/))
-- The Cairo library.
+Seasonwatch needs Python 3.10 or later.
+
+For the notifications, Seasonwatch uses `PyGObject`, which uses `pycairo`. pip
+builds both from source when it installs Seasonwatch, and that needs these
+packages:
+
+| What                         | Ubuntu 24.04 or later     | Arch Linux           |
+| ---------------------------- | ------------------------- | -------------------- |
+| C compiler                   | `gcc`                     | `gcc`                |
+| Python headers               | `python3-dev`             | part of `python`     |
+| `girepository` 2.0 headers   | `libgirepository-2.0-dev` | part of `glib2`      |
+| Cairo headers                | `libcairo2-dev`           | `cairo`              |
+| `pkg-config`                 | `pkg-config`              | `pkgconf`            |
 
 ## Installation
 
