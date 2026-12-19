@@ -28,14 +28,11 @@ jobs:
           sudo apt install libgirepository-2.0-dev libcairo2-dev pkg-config
           uv sync --locked
 
-      - name: Lint with flake8
-        run: uv run flake8
+      - name: Lint with ruff
+        run: uv run ruff check --output-format github .
 
-      - name: Check formatting with black
-        run: uv run black --check --diff --color .
-
-      - name: Check import sorting with isort
-        run: uv run isort --check --diff --color .
+      - name: Check formatting with ruff
+        run: uv run ruff format --check --diff .
 
       - name: Check type annotation with mypy
         run: uv run mypy --strict .
