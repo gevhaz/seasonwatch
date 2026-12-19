@@ -31,19 +31,59 @@ def parse_menu_selection(selection_text: str, number_of_choices: int) -> set[int
     return selected_indices
 
 
+def parse_tmdb_id(tmdb_id_text: str) -> int:
+    """Parse the ID of a show on TMDB, e.g. " 63639" into 63639.
+
+    :raises SeasonwatchException: If the text isn't a whole number.
+    """
+    try:
+        return int(tmdb_id_text)
+    except ValueError:
+        raise SeasonwatchException(
+            f"Couldn't parse '{tmdb_id_text}' as a TMDB ID. It is the "
+            "number after 'tv/' in the URL, without the name after it."
+        )
+
+
+def parse_season_number(season_number_text: str) -> int:
+    """Parse a season number, e.g. "3 " into 3.
+
+    :raises SeasonwatchException: If the text isn't a whole number.
+    """
+    try:
+        return int(season_number_text)
+    except ValueError:
+        raise SeasonwatchException(
+            f"Couldn't parse '{season_number_text}' as a season number"
+        )
+
+
+def ask_for_selected_series(all_series: list[Series], question: str) -> list[Series]:
+    """Show a numbered menu of the series and return the ones the user selects.
+
+    The selected series are returned in the order of the menu.
+
+    :raises SeasonwatchException: If the answer isn't a list of numbers
+        in the menu.
+    """
+    for index, series in enumerate(all_series):
+        print(f"[{index}] {series.title}")
+    selection_text = input(f"{question}, separated by commas: ")
+    selected_indices = parse_menu_selection(selection_text, len(all_series))
+
+    selected_series = []
+    for index in sorted(selected_indices):
+        selected_series.append(all_series[index])
+    return selected_series
+
+
 def step_up_series(connection: apsw.Connection) -> None:
     """Increase 'current season' of a TV show by 1."""
     all_series = sql.read_all_series(connection)
-    for index, series in enumerate(all_series):
-        print(f"[{index}] {series.title}")
-    selection_text = input(
-        "Select the shows you want to step up the current season of, separated by "
-        "commas: "
+    selected_series = ask_for_selected_series(
+        all_series, "Select the shows you want to step up the current season of"
     )
-    selected_indices = parse_menu_selection(selection_text, len(all_series))
-
-    for index in sorted(selected_indices):
-        series = all_series[index]
+    for series in selected_series:
         sql.step_up_series(connection, series.tmdb_id)
         print(f"Successfully stepped up '{series.title}'.")
 
@@ -51,13 +91,10 @@ def step_up_series(connection: apsw.Connection) -> None:
 def remove_series(connection: apsw.Connection) -> None:
     """Remove a TV show."""
     all_series = sql.read_all_series(connection)
-    for index, series in enumerate(all_series):
-        print(f"[{index}] {series.title}")
-    selection_text = input("Select the shows you want to remove, separated by commas: ")
-    selected_indices = parse_menu_selection(selection_text, len(all_series))
-
-    for index in sorted(selected_indices):
-        series = all_series[index]
+    selected_series = ask_for_selected_series(
+        all_series, "Select the shows you want to remove"
+    )
+    for series in selected_series:
         sql.remove_series(connection, series.tmdb_id)
         print(f"Successfully deleted '{series.title}'.")
 
@@ -76,33 +113,19 @@ def add_series(connection: apsw.Connection) -> None:
         title = input("What the show should be called: ")
         tmdb_id_text = input("ID of the show (after 'tv/' in the URL on TMDB): ")
         last_season_text = input("Last watched season: ")
+        series = Series(
+            tmdb_id=parse_tmdb_id(tmdb_id_text),
+            title=title,
+            last_watched_season=parse_season_number(last_season_text),
+        )
 
-        try:
-            tmdb_id = int(tmdb_id_text)
-        except ValueError:
-            raise SeasonwatchException(
-                f"Couldn't parse '{tmdb_id_text}' as a TMDB ID. It is the "
-                "number after 'tv/' in the URL, without the name after it."
-            )
-        try:
-            last_watched_season = int(last_season_text)
-        except ValueError:
-            raise SeasonwatchException(f"Couldn't parse '{last_season_text}' as an int")
-
-        print(f"title: {title}")
-        print(f"TMDB ID: {tmdb_id}")
-        print(f"Last watched season: {last_watched_season}")
-        ok = False if input("Does this look ok? (Y/n) ") == "n" else True
-
-        if ok:
-            series = Series(
-                tmdb_id=tmdb_id,
-                title=title,
-                last_watched_season=last_watched_season,
-            )
-            sql.add_series(connection, series)
-        else:
+        print(f"title: {series.title}")
+        print(f"TMDB ID: {series.tmdb_id}")
+        print(f"Last watched season: {series.last_watched_season}")
+        if input("Does this look ok? (Y/n) ") == "n":
             print("Data was not saved")
+        else:
+            sql.add_series(connection, series)
 
         print("")
-        add_more = True if input("Add more shows? (y/N) ") == "y" else False
+        add_more = input("Add more shows? (y/N) ") == "y"
