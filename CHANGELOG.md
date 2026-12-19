@@ -11,6 +11,10 @@
 
 ### Changed
 
+- `seasonwatch tv --add` asks for the ID first and looks the TV show up on TMDB,
+  so a wrong ID is caught when the show is added instead of at the next check.
+  Adding a show therefore needs the TMDB token. If you leave the title empty,
+  the show gets the name TMDB has for it.
 - `seasonwatch tv --list` shows the TV shows as plain columns under an
   underlined header instead of in a box. Seasonwatch no longer depends on
   `prettytable`.

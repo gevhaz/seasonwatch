@@ -63,15 +63,15 @@ Successfully set TMDB token!
 ### Adding new TV show
 
 You can interactively add a new TV show to your database by running the below
-command. You'll be prompted to fill in the title of the TV show, the ID, and the
-last season you've seen. For example, if you've just watched season 3 of The
-Expanse and want to be notified when the next season is released, you'd fill in
-it like so:
+command. You'll be prompted to fill in the ID of the TV show on TMDB, the title,
+and the last season you've seen. For example, if you've just watched season 3 of
+The Expanse and want to be notified when the next season is released, you'd fill
+it in like so:
 
 ```console
 $ seasonwatch tv --add
-What the show should be called: The Expanse
 ID of the show (after 'tv/' in the URL on TMDB): 63639
+What the show should be called (empty for 'The Expanse'):
 Last watched season: 3
 title: The Expanse
 TMDB ID: 63639
@@ -81,12 +81,13 @@ Does this look ok? (Y/n) Y
 Add more shows? (y/N)
 ```
 
-You can use anything you want as the title. The ID is in the URL of the TV
-show on TMDB. In this case, the page on TMDB for the TV show is:
-<https://www.themoviedb.org/tv/63639-the-expanse>
+The ID is in the URL of the TV show on TMDB. In this case, the page on TMDB for
+the TV show is: <https://www.themoviedb.org/tv/63639-the-expanse>
 
 The ID is the number that comes after `tv/` in the URL, and before the title of
-the TV show. That is, "63639".
+the TV show. That is, "63639". Seasonwatch looks the ID up on TMDB, so you need
+to have set the token first, and suggests the name TMDB has for the show as the title.
+You can use anything you want as the title instead.
 
 You can verify that the TV show is added to the database by running:
 
