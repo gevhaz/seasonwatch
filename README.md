@@ -28,6 +28,10 @@ packages:
 | Cairo headers                | `libcairo2-dev`           | `cairo`              |
 | `pkg-config`                 | `pkg-config`              | `pkgconf`            |
 
+To show the notifications, Seasonwatch also needs the introspection data for
+`libnotify`, which is `gir1.2-notify-0.7` on Ubuntu and part of `libnotify` on
+Arch Linux.
+
 ## Installation
 
 Download the wheel from the release page here on GitHub and install it with:
