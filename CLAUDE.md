@@ -74,4 +74,7 @@
 
 # Pull requests
 
-- Follow the rules in @CONTRIBUTING.md.
+- Follow the rules in @CONTRIBUTING.md, and add nothing that they
+  don't ask for.
+- Look through the open issues for the ones that the change fixes, and
+  link them, even when the task didn't mention an issue.
