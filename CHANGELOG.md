@@ -14,6 +14,7 @@
 - `seasonwatch tv --list` shows the TV shows as plain columns under an
   underlined header instead of in a box. Seasonwatch no longer depends on
   `prettytable`.
+- Seasonwatch no longer depends on `PyYAML`, which it didn't use.
 - The database is converted to a new layout the first time this version runs.
   Your TV shows are kept, and a backup is made first as usual, but earlier
   versions of Seasonwatch can't use the converted database.

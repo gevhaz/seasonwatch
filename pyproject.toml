@@ -8,7 +8,6 @@ readme = "README.md"
 license = "GPL-3.0-only"
 license-files = ["LICENCE"]
 dependencies = [
-    "PyYAML>=6.0,<7",
     "colorama>=0.4.5,<0.5",
     "PyGObject>=3.42.1,<4",
     "apsw>=3.38.5,<4",
@@ -24,7 +23,6 @@ dev = [
     "isort>=5.10.1,<6",
     "flake8>=4.0.1,<5",
     "mypy>=0.981,<0.982",
-    "types-PyYAML>=6.0.8,<7",
     "pytest>=8.3.0,<9",
     "types-requests>=2.31.0.10,<3",
 ]
