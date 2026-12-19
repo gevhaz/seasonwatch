@@ -34,14 +34,14 @@ $ pip install seasonwatch-<the version you want to install>-py3-none-any.whl
 Alternatively, clone the repository and run the following in it:
 
 ```console
-$ poetry build
+$ uv build
 $ pip install dist/<your newly built package>
 ```
 
-You can also run it using poetry directly if you just want to try it:
+You can also run it using `uv` directly if you just want to try it:
 
 ```console
-$ poetry run seasonwatch
+$ uv run seasonwatch
 ```
 
 ## Usage
