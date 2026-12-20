@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## [0.4.0] - 2026-12-20
+
 ### Breaking
 
 - Removed the interactive conversion of TV shows from IMDb IDs to TMDB IDs. If
@@ -11,6 +13,9 @@
 - `seasonwatch tv` takes what to do as a word instead of an option, e.g.
   `seasonwatch tv add` instead of `seasonwatch tv --add`. It needs exactly one
   of `add`, `remove`, `step-up` and `list`.
+- The database is converted to a new layout the first time this version runs.
+  Your TV shows are kept, and a backup is made first as usual, but earlier
+  versions of Seasonwatch can't use the converted database.
 
 ### Changed
 
@@ -25,9 +30,6 @@
 - Notifications are shown with `notify-send` instead of `PyGObject`, so
   installing Seasonwatch no longer needs a C compiler and development headers.
   Without `notify-send`, Seasonwatch still prints the results, with a warning.
-- The database is converted to a new layout the first time this version runs.
-  Your TV shows are kept, and a backup is made first as usual, but earlier
-  versions of Seasonwatch can't use the converted database.
 - Asking for help or setting the token no longer makes a backup of the
   database.
 

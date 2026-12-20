@@ -1,6 +1,6 @@
 [project]
 name = "seasonwatch"
-version = "0.3.2"
+version = "0.4.0"
 description = "A script to let you know when there are new seasons of your TV shows"
 authors = [{ name = "Simon", email = "gevhaz@tutanota.com" }]
 requires-python = ">=3.10"
