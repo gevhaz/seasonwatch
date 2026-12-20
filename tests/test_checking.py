@@ -1,6 +1,5 @@
 from datetime import date
 
-import apsw
 import pytest
 from requests import Session
 
@@ -8,7 +7,6 @@ from seasonwatch import checking
 from seasonwatch.exceptions import SeasonwatchException, TmdbResponseError
 from seasonwatch.season_status import CheckFailed, Released, SeasonCheck
 from seasonwatch.series import Series
-from seasonwatch.sql import add_series, migrate_schema
 from seasonwatch.tmdb import Season
 
 TODAY = date(2024, 1, 31)
@@ -29,26 +27,16 @@ def test_failed_check_does_not_stop_the_other_series_from_being_checked(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(checking, "fetch_season", fetch_season_without_network)
-    connection = apsw.Connection(":memory:")
-    migrate_schema(connection)
-    add_series(
-        connection,
+    all_series = [
         Series(
             tmdb_id=ID_THAT_TMDB_DOES_NOT_HAVE,
             title="Mistyped",
             last_watched_season=1,
         ),
-    )
-    add_series(
-        connection,
         Series(tmdb_id=63639, title="The Expanse", last_watched_season=3),
-    )
+    ]
 
-    season_checks = checking.check_for_new_seasons(
-        connection,
-        Session(),
-        today=TODAY,
-    )
+    season_checks = checking.check_for_new_seasons(all_series, Session(), TODAY)
 
     assert season_checks == [
         SeasonCheck(
@@ -80,12 +68,7 @@ def test_check_is_aborted_when_tmdb_cannot_be_reached(
         "fetch_season",
         fetch_season_when_tmdb_is_unreachable,
     )
-    connection = apsw.Connection(":memory:")
-    migrate_schema(connection)
-    add_series(
-        connection,
-        Series(tmdb_id=63639, title="The Expanse", last_watched_season=3),
-    )
+    all_series = [Series(tmdb_id=63639, title="The Expanse", last_watched_season=3)]
 
     with pytest.raises(SeasonwatchException, match="Connection refused"):
-        checking.check_for_new_seasons(connection, Session(), today=TODAY)
+        checking.check_for_new_seasons(all_series, Session(), TODAY)

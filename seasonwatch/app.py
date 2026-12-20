@@ -92,8 +92,9 @@ def check_series(connection: apsw.Connection, configuration: ConfigParser) -> in
         TMDB can't be reached.
     """
     tmdb_session = create_configured_tmdb_session(configuration)
+    all_series = sql.read_all_series(connection)
     today = date.today()
-    season_checks = check_for_new_seasons(connection, tmdb_session, today)
+    season_checks = check_for_new_seasons(all_series, tmdb_session, today)
 
     report_season_checks(season_checks)
 
