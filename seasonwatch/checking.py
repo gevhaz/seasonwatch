@@ -17,7 +17,7 @@ from seasonwatch.tmdb import fetch_season
 
 def check_for_new_seasons(
     all_series: list[Series],
-    session: Session,
+    tmdb_session: Session,
     today: date,
 ) -> list[SeasonCheck]:
     """Return the status of the next season of each series, in the same order.
@@ -36,7 +36,7 @@ def check_for_new_seasons(
         next_season_number = series.last_watched_season + 1
         next_season_status: SeasonStatus
         try:
-            next_season = fetch_season(session, series.tmdb_id, next_season_number)
+            next_season = fetch_season(tmdb_session, series.tmdb_id, next_season_number)
         except TmdbResponseError as error:
             next_season_status = CheckFailed(reason=str(error))
         else:

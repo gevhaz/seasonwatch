@@ -59,7 +59,7 @@ def parse_season_number(season_number_text: str) -> int:
         )
 
 
-def ask_for_selected_series(all_series: list[Series], question: str) -> list[Series]:
+def ask_user_to_select_series(all_series: list[Series], question: str) -> list[Series]:
     """Show a numbered menu of the series and return the ones the user selects.
 
     The selected series are returned in the order of the menu.
@@ -78,10 +78,10 @@ def ask_for_selected_series(all_series: list[Series], question: str) -> list[Ser
     return selected_series
 
 
-def step_up_series(library: SeriesLibrary) -> None:
-    """Increase 'current season' of a TV show by 1."""
+def step_up_series_the_user_selects(library: SeriesLibrary) -> None:
+    """Ask which series to step up, and increase their last watched season."""
     all_series = library.read_all_series()
-    selected_series = ask_for_selected_series(
+    selected_series = ask_user_to_select_series(
         all_series, "Select the shows you want to step up the current season of"
     )
     for series in selected_series:
@@ -89,10 +89,10 @@ def step_up_series(library: SeriesLibrary) -> None:
         print(f"Successfully stepped up '{series.title}'.")
 
 
-def remove_series(library: SeriesLibrary) -> None:
-    """Remove a TV show."""
+def remove_series_the_user_selects(library: SeriesLibrary) -> None:
+    """Ask which series to remove, and remove them."""
     all_series = library.read_all_series()
-    selected_series = ask_for_selected_series(
+    selected_series = ask_user_to_select_series(
         all_series, "Select the shows you want to remove"
     )
     for series in selected_series:
@@ -100,8 +100,8 @@ def remove_series(library: SeriesLibrary) -> None:
         print(f"Successfully deleted '{series.title}'.")
 
 
-def add_series(library: SeriesLibrary, tmdb_session: Session) -> None:
-    """Interactively add one or more TV-shows to the database.
+def add_series_the_user_enters(library: SeriesLibrary, tmdb_session: Session) -> None:
+    """Ask for one or more series and add them to the library.
 
     Asks the user for the TMDB ID of each show, looks it up on TMDB,
     and asks for the title, which is TMDB's name for it if left empty,

@@ -9,7 +9,7 @@ from datetime import date
 from colorama import init
 from requests import Session
 
-from seasonwatch import series_menu, sql
+from seasonwatch import sql
 from seasonwatch.checking import check_for_new_seasons
 from seasonwatch.cli import (
     CheckForNewSeasons,
@@ -25,6 +25,11 @@ from seasonwatch.exceptions import SeasonwatchException
 from seasonwatch.presentation import format_series_table
 from seasonwatch.report import report_season_checks
 from seasonwatch.season_status import CheckFailed
+from seasonwatch.series_menu import (
+    add_series_the_user_enters,
+    remove_series_the_user_selects,
+    step_up_series_the_user_selects,
+)
 from seasonwatch.sql import SeriesLibrary
 from seasonwatch.tmdb import check_token, create_session
 
@@ -82,17 +87,19 @@ def run_tv_actions(
         match tv_action:
             case TvAction.ADD:
                 tmdb_session = create_configured_tmdb_session(configuration)
-                series_menu.add_series(library, tmdb_session)
+                add_series_the_user_enters(library, tmdb_session)
             case TvAction.REMOVE:
-                series_menu.remove_series(library)
+                remove_series_the_user_selects(library)
             case TvAction.STEP_UP:
-                series_menu.step_up_series(library)
+                step_up_series_the_user_selects(library)
             case TvAction.LIST:
                 all_series = library.read_all_series()
                 print(format_series_table(all_series))
 
 
-def check_series(library: SeriesLibrary, configuration: ConfigParser) -> int:
+def check_for_new_seasons_and_report(
+    library: SeriesLibrary, configuration: ConfigParser
+) -> int:
     """Check all series for new seasons and tell the user the result.
 
     Returns the exit status, which is 1 if any series couldn't be checked.
@@ -114,11 +121,11 @@ def check_series(library: SeriesLibrary, configuration: ConfigParser) -> int:
 
 
 @contextmanager
-def open_series_library() -> Iterator[SeriesLibrary]:
-    """Open the stored series for a ``with`` block, and close them after it.
+def back_up_and_open_series_library() -> Iterator[SeriesLibrary]:
+    """Back up the stored series, and open them for a ``with`` block.
 
-    The database is backed up first, and moved if it is in its old
-    location.
+    The database is moved first if it is in its old location, and
+    closed when the block ends.
     """
     old_database_path = sql.move_database_from_old_location(sql.DATABASE_PATH)
     if old_database_path is not None:
@@ -143,10 +150,10 @@ def run_command(command: Command) -> int:
         case ConfigureToken():
             return configure_tmdb_token(configuration)
         case CheckForNewSeasons():
-            with open_series_library() as library:
-                return check_series(library, configuration)
+            with back_up_and_open_series_library() as library:
+                return check_for_new_seasons_and_report(library, configuration)
         case WorkWithTvShows():
-            with open_series_library() as library:
+            with back_up_and_open_series_library() as library:
                 run_tv_actions(command.tv_actions, library, configuration)
             return 0
 
