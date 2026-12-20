@@ -1,11 +1,13 @@
 import pytest
 
 from seasonwatch.cli import (
+    AddSeries,
     CheckForNewSeasons,
     Command,
     ConfigureToken,
-    TvAction,
-    WorkWithTvShows,
+    ListSeries,
+    RemoveSeries,
+    StepUpSeries,
     parse_command,
 )
 
@@ -15,19 +17,10 @@ from seasonwatch.cli import (
     [
         ([], CheckForNewSeasons()),
         (["configure"], ConfigureToken()),
-        (["tv"], WorkWithTvShows(tv_actions=())),
-        (["tv", "--list"], WorkWithTvShows(tv_actions=(TvAction.LIST,))),
-        (
-            ["tv", "-l", "-s", "-r", "-a"],
-            WorkWithTvShows(
-                tv_actions=(
-                    TvAction.ADD,
-                    TvAction.REMOVE,
-                    TvAction.STEP_UP,
-                    TvAction.LIST,
-                )
-            ),
-        ),
+        (["tv", "add"], AddSeries()),
+        (["tv", "remove"], RemoveSeries()),
+        (["tv", "step-up"], StepUpSeries()),
+        (["tv", "list"], ListSeries()),
     ],
 )
 def test_parse_command(
@@ -36,6 +29,11 @@ def test_parse_command(
     assert parse_command(command_line_arguments) == expected_command
 
 
-def test_parse_command_exits_on_unknown_subcommand() -> None:
+@pytest.mark.parametrize(
+    "command_line_arguments", [["films"], ["tv"], ["tv", "--add"], ["tv", "add", "x"]]
+)
+def test_parse_command_exits_on_invalid_arguments(
+    command_line_arguments: list[str],
+) -> None:
     with pytest.raises(SystemExit):
-        parse_command(["films"])
+        parse_command(command_line_arguments)
