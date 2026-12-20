@@ -2,16 +2,6 @@
 
 from argparse import ArgumentParser
 from dataclasses import dataclass
-from enum import Enum, auto
-
-
-class TvAction(Enum):
-    """Something that ``seasonwatch tv`` does with the stored TV shows."""
-
-    ADD = auto()
-    REMOVE = auto()
-    STEP_UP = auto()
-    LIST = auto()
 
 
 @dataclass(frozen=True)
@@ -25,80 +15,65 @@ class ConfigureToken:
 
 
 @dataclass(frozen=True)
-class WorkWithTvShows:
-    """Work with the stored TV shows: ``seasonwatch tv``."""
-
-    # In the order that they are to be done, which is always the order
-    # of TvAction, whatever the order of the options.
-    tv_actions: tuple[TvAction, ...]
+class AddSeries:
+    """Ask for TV shows and store them: ``seasonwatch tv add``."""
 
 
-Command = CheckForNewSeasons | ConfigureToken | WorkWithTvShows
+@dataclass(frozen=True)
+class RemoveSeries:
+    """Ask which TV shows to remove: ``seasonwatch tv remove``."""
+
+
+@dataclass(frozen=True)
+class StepUpSeries:
+    """Ask which TV shows to step up: ``seasonwatch tv step-up``."""
+
+
+@dataclass(frozen=True)
+class ListSeries:
+    """Show the stored TV shows: ``seasonwatch tv list``."""
+
+
+Command = (
+    CheckForNewSeasons
+    | ConfigureToken
+    | AddSeries
+    | RemoveSeries
+    | StepUpSeries
+    | ListSeries
+)
 
 
 def parse_command(command_line_arguments: list[str]) -> Command:
-    """Parse the arguments after the program name, e.g. ["tv", "--add"].
+    """Parse the arguments after the program name, e.g. ["tv", "add"].
 
     Exits with a usage message if the arguments aren't valid, as
     argparse does.
     """
-    parser = ArgumentParser(prog="Seasonwatch")
+    parser = ArgumentParser(prog="seasonwatch")
+    # Each parser sets the command that it stands for, and the deepest
+    # one that is given wins.
+    parser.set_defaults(command=CheckForNewSeasons())
+    subparsers = parser.add_subparsers()
 
-    subparsers = parser.add_subparsers(dest="subcommand")
-
-    tv = subparsers.add_parser(
-        "tv",
-        help="Subcommand for working with TV shows",
+    configure_parser = subparsers.add_parser(
+        "configure", help="Configure Seasonwatch for use"
     )
+    configure_parser.set_defaults(command=ConfigureToken())
 
-    subparsers.add_parser(
-        "configure",
-        help="Configure Seasonwatch for use",
+    tv_parser = subparsers.add_parser("tv", help="Work with the stored TV shows")
+    tv_subparsers = tv_parser.add_subparsers(metavar="action", required=True)
+    add_parser = tv_subparsers.add_parser("add", help="Add TV shows")
+    add_parser.set_defaults(command=AddSeries())
+    remove_parser = tv_subparsers.add_parser("remove", help="Remove TV shows")
+    remove_parser.set_defaults(command=RemoveSeries())
+    step_up_parser = tv_subparsers.add_parser(
+        "step-up", help="Increase the last watched season of TV shows by one"
     )
-
-    tv.add_argument(
-        "-r",
-        "--remove",
-        help="Interactively remove a TV show",
-        action="store_true",
-    )
-
-    tv.add_argument(
-        "-s",
-        "--step-up",
-        help="Step up last watched season number of TV shows",
-        action="store_true",
-    )
-
-    tv.add_argument(
-        "-a",
-        "--add",
-        help="Add tv-shows",
-        action="store_true",
-    )
-
-    tv.add_argument(
-        "-l",
-        "--list",
-        help="List stored tv-shows",
-        action="store_true",
-    )
+    step_up_parser.set_defaults(command=StepUpSeries())
+    list_parser = tv_subparsers.add_parser("list", help="List the stored TV shows")
+    list_parser.set_defaults(command=ListSeries())
 
     arguments = parser.parse_args(command_line_arguments)
-
-    if arguments.subcommand == "configure":
-        return ConfigureToken()
-    if arguments.subcommand is None:
-        return CheckForNewSeasons()
-
-    is_requested = {
-        TvAction.ADD: arguments.add,
-        TvAction.REMOVE: arguments.remove,
-        TvAction.STEP_UP: arguments.step_up,
-        TvAction.LIST: arguments.list,
-    }
-    requested_tv_actions = []
-    for tv_action in TvAction:
-        if is_requested[tv_action]:
-            requested_tv_actions.append(tv_action)
-    return WorkWithTvShows(tv_actions=tuple(requested_tv_actions))
+    command: Command = arguments.command
+    return command

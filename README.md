@@ -69,7 +69,7 @@ The Expanse and want to be notified when the next season is released, you'd fill
 it in like so:
 
 ```console
-$ seasonwatch tv --add
+$ seasonwatch tv add
 ID of the show (after 'tv/' in the URL on TMDB): 63639
 What the show should be called (empty for 'The Expanse'):
 Last watched season: 3
@@ -92,12 +92,10 @@ You can use anything you want as the title instead.
 You can verify that the TV show is added to the database by running:
 
 ```console
-$ seasonwatch tv --list
-┌────────────────────────────────┬─────────────────────┬──────────────────────────────────────┐
-│ Title                          │ Last watched season │ Hyperlink                            │
-├────────────────────────────────┼─────────────────────┼──────────────────────────────────────┤
-│ The Expanse                    │ 3                   │ https://www.themoviedb.org/tv/63639  │
-└────────────────────────────────┴─────────────────────┴──────────────────────────────────────┘
+$ seasonwatch tv list
+Title        Last watched season  Hyperlink
+───────────  ───────────────────  ───────────────────────────────────
+The Expanse  3                    https://www.themoviedb.org/tv/63639
 ```
 
 ### Checking for new seasons

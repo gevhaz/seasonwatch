@@ -8,14 +8,17 @@
   your database still has shows with IMDb IDs, Seasonwatch tells you so and
   exits without changing anything. Run version 0.3.2 once to convert them
   before upgrading.
+- `seasonwatch tv` takes what to do as a word instead of an option, e.g.
+  `seasonwatch tv add` instead of `seasonwatch tv --add`. It needs exactly one
+  of `add`, `remove`, `step-up` and `list`.
 
 ### Changed
 
-- `seasonwatch tv --add` asks for the ID first and looks the TV show up on TMDB,
+- `seasonwatch tv add` asks for the ID first and looks the TV show up on TMDB,
   so a wrong ID is caught when the show is added instead of at the next check.
   Adding a show therefore needs the TMDB token. If you leave the title empty,
   the show gets the name TMDB has for it.
-- `seasonwatch tv --list` shows the TV shows as plain columns under an
+- `seasonwatch tv list` shows the TV shows as plain columns under an
   underlined header instead of in a box. Seasonwatch no longer depends on
   `prettytable`.
 - Seasonwatch no longer depends on `PyYAML`, which it didn't use.

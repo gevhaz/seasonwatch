@@ -12,11 +12,13 @@ from requests import Session
 from seasonwatch import sql
 from seasonwatch.checking import check_for_new_seasons
 from seasonwatch.cli import (
+    AddSeries,
     CheckForNewSeasons,
     Command,
     ConfigureToken,
-    TvAction,
-    WorkWithTvShows,
+    ListSeries,
+    RemoveSeries,
+    StepUpSeries,
     parse_command,
 )
 from seasonwatch.config import load_configuration, read_tmdb_token, store_tmdb_token
@@ -71,30 +73,6 @@ def create_configured_tmdb_session(configuration: ConfigParser) -> Session:
             "You need to set a TMDB token. Run 'seasonwatch configure'"
         )
     return create_session(tmdb_token)
-
-
-def run_tv_actions(
-    tv_actions: tuple[TvAction, ...],
-    library: SeriesLibrary,
-    configuration: ConfigParser,
-) -> None:
-    """Do the actions in the order given.
-
-    :raises SeasonwatchException: If the user enters something that
-        the menus can't use, or adding a show needs TMDB and that fails.
-    """
-    for tv_action in tv_actions:
-        match tv_action:
-            case TvAction.ADD:
-                tmdb_session = create_configured_tmdb_session(configuration)
-                add_series_the_user_enters(library, tmdb_session)
-            case TvAction.REMOVE:
-                remove_series_the_user_selects(library)
-            case TvAction.STEP_UP:
-                step_up_series_the_user_selects(library)
-            case TvAction.LIST:
-                all_series = library.read_all_series()
-                print(format_series_table(all_series))
 
 
 def check_for_new_seasons_and_report(
@@ -152,9 +130,23 @@ def run_command(command: Command) -> int:
         case CheckForNewSeasons():
             with back_up_and_open_series_library() as library:
                 return check_for_new_seasons_and_report(library, configuration)
-        case WorkWithTvShows():
+        case AddSeries():
+            tmdb_session = create_configured_tmdb_session(configuration)
             with back_up_and_open_series_library() as library:
-                run_tv_actions(command.tv_actions, library, configuration)
+                add_series_the_user_enters(library, tmdb_session)
+            return 0
+        case RemoveSeries():
+            with back_up_and_open_series_library() as library:
+                remove_series_the_user_selects(library)
+            return 0
+        case StepUpSeries():
+            with back_up_and_open_series_library() as library:
+                step_up_series_the_user_selects(library)
+            return 0
+        case ListSeries():
+            with back_up_and_open_series_library() as library:
+                all_series = library.read_all_series()
+            print(format_series_table(all_series))
             return 0
 
 
