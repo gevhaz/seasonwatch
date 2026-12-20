@@ -2,6 +2,7 @@ personal_ws-1.1 en 400 utf-8
 Cinemagoer
 Discogs
 IMDb
+PyPI
 Seasonwatch
 TMDB
 XDG
