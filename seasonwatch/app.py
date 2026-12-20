@@ -5,7 +5,6 @@ from argparse import Namespace
 from configparser import ConfigParser
 from datetime import date
 
-import apsw
 from colorama import init
 from requests import Session
 
@@ -18,6 +17,7 @@ from seasonwatch.exceptions import SeasonwatchException
 from seasonwatch.presentation import format_series_table
 from seasonwatch.report import report_season_checks
 from seasonwatch.season_status import CheckFailed
+from seasonwatch.sql import SeriesLibrary
 from seasonwatch.tmdb import check_token, create_session
 
 init(autoreset=True)
@@ -61,7 +61,7 @@ def create_configured_tmdb_session(configuration: ConfigParser) -> Session:
 
 
 def manage_series(
-    arguments: Namespace, connection: apsw.Connection, configuration: ConfigParser
+    arguments: Namespace, library: SeriesLibrary, configuration: ConfigParser
 ) -> int:
     """Run the actions of the ``tv`` subcommand that the arguments ask for.
 
@@ -72,18 +72,18 @@ def manage_series(
     """
     if arguments.add:
         tmdb_session = create_configured_tmdb_session(configuration)
-        series_menu.add_series(connection, tmdb_session)
+        series_menu.add_series(library, tmdb_session)
     if arguments.remove:
-        series_menu.remove_series(connection)
+        series_menu.remove_series(library)
     if arguments.step_up:
-        series_menu.step_up_series(connection)
+        series_menu.step_up_series(library)
     if arguments.list_shows:
-        all_series = sql.read_all_series(connection)
+        all_series = library.read_all_series()
         print(format_series_table(all_series))
     return 0
 
 
-def check_series(connection: apsw.Connection, configuration: ConfigParser) -> int:
+def check_series(library: SeriesLibrary, configuration: ConfigParser) -> int:
     """Check all series for new seasons and tell the user the result.
 
     Returns the exit status, which is 1 if any series couldn't be checked.
@@ -92,7 +92,7 @@ def check_series(connection: apsw.Connection, configuration: ConfigParser) -> in
         TMDB can't be reached.
     """
     tmdb_session = create_configured_tmdb_session(configuration)
-    all_series = sql.read_all_series(connection)
+    all_series = library.read_all_series()
     today = date.today()
     season_checks = check_for_new_seasons(all_series, tmdb_session, today)
 
@@ -120,10 +120,11 @@ def run_subcommand(arguments: Namespace) -> int:
         print(f"Moved the database from {old_database_path} to {sql.DATABASE_PATH}")
     sql.backup_database(sql.DATABASE_PATH)
     connection = sql.open_database(sql.DATABASE_PATH)
+    library = SeriesLibrary(connection)
     try:
         if arguments.subparser_name == "tv":
-            return manage_series(arguments, connection, configuration)
-        return check_series(connection, configuration)
+            return manage_series(arguments, library, configuration)
+        return check_series(library, configuration)
     finally:
         connection.close()
 

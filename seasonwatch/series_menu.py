@@ -1,11 +1,10 @@
 """Interactive commands for changing which shows are checked."""
 
-import apsw
 from requests import Session
 
-from seasonwatch import sql
 from seasonwatch.exceptions import SeasonwatchException
 from seasonwatch.series import Series
+from seasonwatch.sql import SeriesLibrary
 from seasonwatch.tmdb import fetch_series_name
 
 
@@ -79,29 +78,29 @@ def ask_for_selected_series(all_series: list[Series], question: str) -> list[Ser
     return selected_series
 
 
-def step_up_series(connection: apsw.Connection) -> None:
+def step_up_series(library: SeriesLibrary) -> None:
     """Increase 'current season' of a TV show by 1."""
-    all_series = sql.read_all_series(connection)
+    all_series = library.read_all_series()
     selected_series = ask_for_selected_series(
         all_series, "Select the shows you want to step up the current season of"
     )
     for series in selected_series:
-        sql.step_up_series(connection, series.tmdb_id)
+        library.step_up(series)
         print(f"Successfully stepped up '{series.title}'.")
 
 
-def remove_series(connection: apsw.Connection) -> None:
+def remove_series(library: SeriesLibrary) -> None:
     """Remove a TV show."""
-    all_series = sql.read_all_series(connection)
+    all_series = library.read_all_series()
     selected_series = ask_for_selected_series(
         all_series, "Select the shows you want to remove"
     )
     for series in selected_series:
-        sql.remove_series(connection, series.tmdb_id)
+        library.remove(series)
         print(f"Successfully deleted '{series.title}'.")
 
 
-def add_series(connection: apsw.Connection, tmdb_session: Session) -> None:
+def add_series(library: SeriesLibrary, tmdb_session: Session) -> None:
     """Interactively add one or more TV-shows to the database.
 
     Asks the user for the TMDB ID of each show, looks it up on TMDB,
@@ -133,7 +132,7 @@ def add_series(connection: apsw.Connection, tmdb_session: Session) -> None:
         if input("Does this look ok? (Y/n) ") == "n":
             print("Data was not saved")
         else:
-            sql.add_series(connection, series)
+            library.add(series)
 
         print("")
         add_more = input("Add more shows? (y/N) ") == "y"
