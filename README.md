@@ -30,8 +30,7 @@ $ uv tool install seasonwatch
 Alternatively, clone the repository and run the following in it:
 
 ```console
-$ uv build
-$ pip install dist/<your newly built package>
+$ uv tool install .
 ```
 
 You can also run it using `uv` directly if you just want to try it:
