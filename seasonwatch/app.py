@@ -1,8 +1,9 @@
 """The entry point of the command-line application."""
 
 import sys
-from argparse import Namespace
+from collections.abc import Iterator
 from configparser import ConfigParser
+from contextlib import contextmanager
 from datetime import date
 
 from colorama import init
@@ -10,7 +11,14 @@ from requests import Session
 
 from seasonwatch import series_menu, sql
 from seasonwatch.checking import check_for_new_seasons
-from seasonwatch.cli import parse_arguments
+from seasonwatch.cli import (
+    CheckForNewSeasons,
+    Command,
+    ConfigureToken,
+    TvAction,
+    WorkWithTvShows,
+    parse_command,
+)
 from seasonwatch.config import load_configuration, read_tmdb_token, store_tmdb_token
 from seasonwatch.constants import Constants
 from seasonwatch.exceptions import SeasonwatchException
@@ -60,27 +68,28 @@ def create_configured_tmdb_session(configuration: ConfigParser) -> Session:
     return create_session(tmdb_token)
 
 
-def manage_series(
-    arguments: Namespace, library: SeriesLibrary, configuration: ConfigParser
-) -> int:
-    """Run the actions of the ``tv`` subcommand that the arguments ask for.
-
-    Returns the exit status.
+def run_tv_actions(
+    tv_actions: tuple[TvAction, ...],
+    library: SeriesLibrary,
+    configuration: ConfigParser,
+) -> None:
+    """Do the actions in the order given.
 
     :raises SeasonwatchException: If the user enters something that
         the menus can't use, or adding a show needs TMDB and that fails.
     """
-    if arguments.add:
-        tmdb_session = create_configured_tmdb_session(configuration)
-        series_menu.add_series(library, tmdb_session)
-    if arguments.remove:
-        series_menu.remove_series(library)
-    if arguments.step_up:
-        series_menu.step_up_series(library)
-    if arguments.list_shows:
-        all_series = library.read_all_series()
-        print(format_series_table(all_series))
-    return 0
+    for tv_action in tv_actions:
+        match tv_action:
+            case TvAction.ADD:
+                tmdb_session = create_configured_tmdb_session(configuration)
+                series_menu.add_series(library, tmdb_session)
+            case TvAction.REMOVE:
+                series_menu.remove_series(library)
+            case TvAction.STEP_UP:
+                series_menu.step_up_series(library)
+            case TvAction.LIST:
+                all_series = library.read_all_series()
+                print(format_series_table(all_series))
 
 
 def check_series(library: SeriesLibrary, configuration: ConfigParser) -> int:
@@ -104,29 +113,42 @@ def check_series(library: SeriesLibrary, configuration: ConfigParser) -> int:
     return 0
 
 
-def run_subcommand(arguments: Namespace) -> int:
-    """Run the subcommand that the arguments ask for and return the exit status.
+@contextmanager
+def open_series_library() -> Iterator[SeriesLibrary]:
+    """Open the stored series for a ``with`` block, and close them after it.
 
-    :raises SeasonwatchException: If the subcommand can't be completed.
+    The database is backed up first, and moved if it is in its old
+    location.
     """
-    configuration = load_configuration()
-    if arguments.subparser_name == "configure":
-        return configure_tmdb_token(configuration)
-
-    # The database is only touched by the subcommands that use it, and
-    # only after the arguments are known to be valid.
     old_database_path = sql.move_database_from_old_location(sql.DATABASE_PATH)
     if old_database_path is not None:
         print(f"Moved the database from {old_database_path} to {sql.DATABASE_PATH}")
     sql.backup_database(sql.DATABASE_PATH)
     connection = sql.open_database(sql.DATABASE_PATH)
-    library = SeriesLibrary(connection)
     try:
-        if arguments.subparser_name == "tv":
-            return manage_series(arguments, library, configuration)
-        return check_series(library, configuration)
+        yield SeriesLibrary(connection)
     finally:
         connection.close()
+
+
+def run_command(command: Command) -> int:
+    """Run the command and return the exit status.
+
+    :raises SeasonwatchException: If the command can't be completed.
+    """
+    configuration = load_configuration()
+    # Only the commands that use the database open it, so that e.g.
+    # configuring the token doesn't make a backup.
+    match command:
+        case ConfigureToken():
+            return configure_tmdb_token(configuration)
+        case CheckForNewSeasons():
+            with open_series_library() as library:
+                return check_series(library, configuration)
+        case WorkWithTvShows():
+            with open_series_library() as library:
+                run_tv_actions(command.tv_actions, library, configuration)
+            return 0
 
 
 def main() -> int:
@@ -136,9 +158,9 @@ def main() -> int:
     user and a failing exit status. Quitting with Ctrl-C or Ctrl-D, e.g.
     at a prompt, exits with status 130 or 1 without a traceback.
     """
-    arguments = parse_arguments()
+    command = parse_command(sys.argv[1:])
     try:
-        return run_subcommand(arguments)
+        return run_command(command)
     except SeasonwatchException as error:
         print(error, file=sys.stderr)
         return 1

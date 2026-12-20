@@ -1,13 +1,50 @@
-from argparse import ArgumentParser, Namespace
+"""Parsing the command line into the command to run."""
+
+from argparse import ArgumentParser
+from dataclasses import dataclass
+from enum import Enum, auto
 
 
-def parse_arguments() -> Namespace:
-    """
-    Parse the arguments given on command line.
+class TvAction(Enum):
+    """Something that ``seasonwatch tv`` does with the stored TV shows."""
+
+    ADD = auto()
+    REMOVE = auto()
+    STEP_UP = auto()
+    LIST = auto()
+
+
+@dataclass(frozen=True)
+class CheckForNewSeasons:
+    """Check the stored TV shows for new seasons: ``seasonwatch``."""
+
+
+@dataclass(frozen=True)
+class ConfigureToken:
+    """Ask for and store the TMDB token: ``seasonwatch configure``."""
+
+
+@dataclass(frozen=True)
+class WorkWithTvShows:
+    """Work with the stored TV shows: ``seasonwatch tv``."""
+
+    # In the order that they are to be done, which is always the order
+    # of TvAction, whatever the order of the options.
+    tv_actions: tuple[TvAction, ...]
+
+
+Command = CheckForNewSeasons | ConfigureToken | WorkWithTvShows
+
+
+def parse_command(command_line_arguments: list[str]) -> Command:
+    """Parse the arguments after the program name, e.g. ["tv", "--add"].
+
+    Exits with a usage message if the arguments aren't valid, as
+    argparse does.
     """
     parser = ArgumentParser(prog="Seasonwatch")
 
-    subparsers = parser.add_subparsers(dest="subparser_name")
+    subparsers = parser.add_subparsers(dest="subcommand")
 
     tv = subparsers.add_parser(
         "tv",
@@ -24,8 +61,6 @@ def parse_arguments() -> Namespace:
         "--remove",
         help="Interactively remove a TV show",
         action="store_true",
-        dest="remove",
-        required=False,
     )
 
     tv.add_argument(
@@ -33,8 +68,6 @@ def parse_arguments() -> Namespace:
         "--step-up",
         help="Step up last watched season number of TV shows",
         action="store_true",
-        dest="step_up",
-        required=False,
     )
 
     tv.add_argument(
@@ -42,8 +75,6 @@ def parse_arguments() -> Namespace:
         "--add",
         help="Add tv-shows",
         action="store_true",
-        dest="add",
-        required=False,
     )
 
     tv.add_argument(
@@ -51,8 +82,23 @@ def parse_arguments() -> Namespace:
         "--list",
         help="List stored tv-shows",
         action="store_true",
-        dest="list_shows",
-        required=False,
     )
 
-    return parser.parse_args()
+    arguments = parser.parse_args(command_line_arguments)
+
+    if arguments.subcommand == "configure":
+        return ConfigureToken()
+    if arguments.subcommand is None:
+        return CheckForNewSeasons()
+
+    is_requested = {
+        TvAction.ADD: arguments.add,
+        TvAction.REMOVE: arguments.remove,
+        TvAction.STEP_UP: arguments.step_up,
+        TvAction.LIST: arguments.list,
+    }
+    requested_tv_actions = []
+    for tv_action in TvAction:
+        if is_requested[tv_action]:
+            requested_tv_actions.append(tv_action)
+    return WorkWithTvShows(tv_actions=tuple(requested_tv_actions))
