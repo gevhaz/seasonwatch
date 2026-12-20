@@ -2,10 +2,8 @@
 
 from datetime import date
 
-import apsw
 from requests import Session
 
-from seasonwatch import sql
 from seasonwatch.exceptions import TmdbResponseError
 from seasonwatch.season_status import (
     CheckFailed,
@@ -13,15 +11,16 @@ from seasonwatch.season_status import (
     SeasonStatus,
     classify_season,
 )
+from seasonwatch.series import Series
 from seasonwatch.tmdb import fetch_season
 
 
 def check_for_new_seasons(
-    connection: apsw.Connection,
+    all_series: list[Series],
     session: Session,
     today: date,
 ) -> list[SeasonCheck]:
-    """Return the status of the next season of every series in the database.
+    """Return the status of the next season of each series, in the same order.
 
     The next season is the one after the last season that the user has
     watched, and ``today`` is the day that its air date is compared to.
@@ -33,7 +32,7 @@ def check_for_new_seasons(
     :raises SeasonwatchException: If TMDB can't be reached.
     """
     season_checks: list[SeasonCheck] = []
-    for series in sql.read_all_series(connection):
+    for series in all_series:
         next_season_number = series.last_watched_season + 1
         next_season_status: SeasonStatus
         try:
