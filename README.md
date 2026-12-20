@@ -21,10 +21,10 @@ show notifications.
 
 ## Installation
 
-Download the wheel from the release page here on GitHub and install it with:
+Install Seasonwatch from PyPI, e.g. with `uv`:
 
 ```console
-$ pip install seasonwatch-<the version you want to install>-py3-none-any.whl
+$ uv tool install seasonwatch
 ```
 
 Alternatively, clone the repository and run the following in it:
@@ -135,7 +135,7 @@ here on GitHub.
 
 ### Release process
 
-The release process is automated and happens through the Release workflow. It
+The release process is automated and happens through the Deploy workflow. It
 just needs to be triggered by pushing a tag. Instructions for creating a release:
 
 1. Create a pull request toward the `main` branch with a step-up commit that
@@ -143,4 +143,4 @@ just needs to be triggered by pushing a tag. Instructions for creating a release
 2. Create an annotated tag on the `main` branch:
     `git tag -am "Step up Seasonwatch to version X.Y.Z" vX.Y.Z`.
 3. Push the tag: `git push --tags origin vX.Y.Z`.
-4. Verify that the Release workflow is triggered and succeeds.
+4. Verify that the Deploy workflow is triggered and succeeds.
