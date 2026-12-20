@@ -811,7 +811,7 @@ wheels = [
 
 [[package]]
 name = "seasonwatch"
-version = "0.3.2"
+version = "0.4.0"
 source = { editable = "." }
 dependencies = [
     { name = "apsw", version = "3.54.0.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
