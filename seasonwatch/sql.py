@@ -329,80 +329,87 @@ def backup_database(database_path: Path) -> None:
     remove_old_backups(database_path)
 
 
-def add_series(connection: apsw.Connection, series: Series) -> None:
-    """Store a series.
+class SeriesLibrary:
+    """The series that the user follows, as stored in a database."""
 
-    :raises SeasonwatchException: If a stored series has the same ID or
-        the same title. Nothing is stored then.
-    """
-    with connection:
-        cursor = connection.cursor()
-        for stored_tmdb_id, stored_title in cursor.execute(
-            f"""
-            SELECT tmdb_id, title
-            FROM {SERIES_TABLE}
-            WHERE tmdb_id = :tmdb_id OR title = :title;
-            """,
-            {"tmdb_id": series.tmdb_id, "title": series.title},
-        ):
-            if stored_tmdb_id == series.tmdb_id:
-                raise SeasonwatchException(
-                    f"'{stored_title}' already has the TMDB ID {stored_tmdb_id}."
-                )
-            raise SeasonwatchException(
-                f"There is already a show called '{stored_title}', with the TMDB "
-                f"ID {stored_tmdb_id}."
-            )
-        cursor.execute(
-            f"""
-            INSERT INTO {SERIES_TABLE} (
-                tmdb_id,
-                title,
-                last_watched_season
-            )
-            VALUES(:tmdb_id, :title, :last_watched_season);
-            """,
-            asdict(series),
-        )
+    def __init__(self, connection: apsw.Connection) -> None:
+        self.connection = connection
 
+    def add(self, series: Series) -> None:
+        """Store a series.
 
-def remove_series(connection: apsw.Connection, tmdb_id: int) -> None:
-    """Remove the series with the given ID, if there is one."""
-    with connection:
-        connection.cursor().execute(
-            f"DELETE FROM {SERIES_TABLE} WHERE tmdb_id = :tmdb_id;",
-            {"tmdb_id": tmdb_id},
-        )
-
-
-def step_up_series(connection: apsw.Connection, tmdb_id: int) -> None:
-    """Increase the last watched season of the series with the ID by one."""
-    with connection:
-        connection.cursor().execute(
-            f"""
-            UPDATE {SERIES_TABLE}
-            SET last_watched_season = last_watched_season + 1
-            WHERE tmdb_id = :tmdb_id;
-            """,
-            {"tmdb_id": tmdb_id},
-        )
-
-
-def read_all_series(connection: apsw.Connection) -> list[Series]:
-    """Return all stored series, in the order that they were added."""
-    all_series = []
-    for tmdb_id, title, last_watched_season in connection.cursor().execute(
-        f"""
-        SELECT tmdb_id, title, last_watched_season
-        FROM {SERIES_TABLE}
-        ORDER BY rowid;
+        :raises SeasonwatchException: If a stored series has the same ID
+            or the same title. Nothing is stored then.
         """
-    ):
-        all_series.append(
-            Series(
-                tmdb_id=tmdb_id,
-                title=title,
-                last_watched_season=last_watched_season,
+        with self.connection:
+            cursor = self.connection.cursor()
+            for stored_tmdb_id, stored_title in cursor.execute(
+                f"""
+                SELECT tmdb_id, title
+                FROM {SERIES_TABLE}
+                WHERE tmdb_id = :tmdb_id OR title = :title;
+                """,
+                {"tmdb_id": series.tmdb_id, "title": series.title},
+            ):
+                if stored_tmdb_id == series.tmdb_id:
+                    raise SeasonwatchException(
+                        f"'{stored_title}' already has the TMDB ID {stored_tmdb_id}."
+                    )
+                raise SeasonwatchException(
+                    f"There is already a show called '{stored_title}', with the "
+                    f"TMDB ID {stored_tmdb_id}."
+                )
+            cursor.execute(
+                f"""
+                INSERT INTO {SERIES_TABLE} (
+                    tmdb_id,
+                    title,
+                    last_watched_season
+                )
+                VALUES(:tmdb_id, :title, :last_watched_season);
+                """,
+                asdict(series),
             )
-        )
-    return all_series
+
+    def remove(self, series: Series) -> None:
+        """Remove the stored series that has the TMDB ID of ``series``, if any."""
+        with self.connection:
+            self.connection.cursor().execute(
+                f"DELETE FROM {SERIES_TABLE} WHERE tmdb_id = :tmdb_id;",
+                {"tmdb_id": series.tmdb_id},
+            )
+
+    def step_up(self, series: Series) -> None:
+        """Increase the last watched season of the stored series by one.
+
+        The stored series is found by its TMDB ID, so the rest of
+        ``series`` doesn't have to match what is stored.
+        """
+        with self.connection:
+            self.connection.cursor().execute(
+                f"""
+                UPDATE {SERIES_TABLE}
+                SET last_watched_season = last_watched_season + 1
+                WHERE tmdb_id = :tmdb_id;
+                """,
+                {"tmdb_id": series.tmdb_id},
+            )
+
+    def read_all_series(self) -> list[Series]:
+        """Return all stored series, in the order that they were added."""
+        all_series = []
+        for tmdb_id, title, last_watched_season in self.connection.cursor().execute(
+            f"""
+            SELECT tmdb_id, title, last_watched_season
+            FROM {SERIES_TABLE}
+            ORDER BY rowid;
+            """
+        ):
+            all_series.append(
+                Series(
+                    tmdb_id=tmdb_id,
+                    title=title,
+                    last_watched_season=last_watched_season,
+                )
+            )
+        return all_series

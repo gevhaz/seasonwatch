@@ -9,16 +9,13 @@ from seasonwatch.series import Series
 from seasonwatch.sql import (
     N_BACKUPS,
     SCHEMA_MIGRATIONS,
-    add_series,
+    SeriesLibrary,
     backup_database,
     find_data_directory,
     migrate_schema,
     move_database_from_old_location,
     parse_backup_time,
-    read_all_series,
     read_schema_version,
-    remove_series,
-    step_up_series,
 )
 
 THE_EXPANSE = Series(tmdb_id=63639, title="The Expanse", last_watched_season=3)
@@ -146,19 +143,19 @@ def test_migrating_database_from_before_versioning_keeps_its_series() -> None:
     assert read_schema_version(connection) == len(SCHEMA_MIGRATIONS)
 
 
-def create_up_to_date_database() -> apsw.Connection:
+def create_empty_library() -> SeriesLibrary:
     connection = create_empty_database()
     migrate_schema(connection)
-    return connection
+    return SeriesLibrary(connection)
 
 
 def test_added_series_are_read_in_the_order_they_were_added() -> None:
-    connection = create_up_to_date_database()
+    library = create_empty_library()
 
-    add_series(connection, THE_EXPANSE)
-    add_series(connection, GAME_OF_THRONES)
+    library.add(THE_EXPANSE)
+    library.add(GAME_OF_THRONES)
 
-    assert read_all_series(connection) == [THE_EXPANSE, GAME_OF_THRONES]
+    assert library.read_all_series() == [THE_EXPANSE, GAME_OF_THRONES]
 
 
 @pytest.mark.parametrize(
@@ -171,47 +168,47 @@ def test_added_series_are_read_in_the_order_they_were_added() -> None:
 def test_adding_series_with_stored_id_or_title_is_refused(
     duplicate_series: Series,
 ) -> None:
-    connection = create_up_to_date_database()
-    add_series(connection, THE_EXPANSE)
+    library = create_empty_library()
+    library.add(THE_EXPANSE)
 
     with pytest.raises(SeasonwatchException):
-        add_series(connection, duplicate_series)
+        library.add(duplicate_series)
 
-    assert read_all_series(connection) == [THE_EXPANSE]
+    assert library.read_all_series() == [THE_EXPANSE]
 
 
 def test_title_with_apostrophe_is_stored_unchanged() -> None:
-    connection = create_up_to_date_database()
+    library = create_empty_library()
     greys_anatomy = Series(tmdb_id=1416, title="Grey's Anatomy", last_watched_season=1)
 
-    add_series(connection, greys_anatomy)
+    library.add(greys_anatomy)
 
-    assert read_all_series(connection) == [greys_anatomy]
+    assert library.read_all_series() == [greys_anatomy]
 
 
 def test_step_up_series_increases_only_that_series() -> None:
-    connection = create_up_to_date_database()
-    add_series(connection, THE_EXPANSE)
-    add_series(connection, GAME_OF_THRONES)
+    library = create_empty_library()
+    library.add(THE_EXPANSE)
+    library.add(GAME_OF_THRONES)
 
-    step_up_series(connection, THE_EXPANSE.tmdb_id)
+    library.step_up(THE_EXPANSE)
 
     stepped_up_expanse = Series(
         tmdb_id=63639,
         title="The Expanse",
         last_watched_season=4,
     )
-    assert read_all_series(connection) == [stepped_up_expanse, GAME_OF_THRONES]
+    assert library.read_all_series() == [stepped_up_expanse, GAME_OF_THRONES]
 
 
 def test_remove_series_removes_only_that_series() -> None:
-    connection = create_up_to_date_database()
-    add_series(connection, THE_EXPANSE)
-    add_series(connection, GAME_OF_THRONES)
+    library = create_empty_library()
+    library.add(THE_EXPANSE)
+    library.add(GAME_OF_THRONES)
 
-    remove_series(connection, THE_EXPANSE.tmdb_id)
+    library.remove(THE_EXPANSE)
 
-    assert read_all_series(connection) == [GAME_OF_THRONES]
+    assert library.read_all_series() == [GAME_OF_THRONES]
 
 
 def test_data_directory_is_seasonwatch_in_xdg_data_home(
@@ -241,7 +238,7 @@ def test_data_directory_without_xdg_data_home(
 def create_database_file(path: Path) -> None:
     connection = apsw.Connection(str(path))
     migrate_schema(connection)
-    add_series(connection, THE_EXPANSE)
+    SeriesLibrary(connection).add(THE_EXPANSE)
     connection.close()
 
 
@@ -255,7 +252,7 @@ def test_database_in_old_location_is_moved_with_its_series(tmp_path: Path) -> No
     assert moved_from == old_database_path
     assert not old_database_path.exists()
     connection = apsw.Connection(str(database_path))
-    assert read_all_series(connection) == [THE_EXPANSE]
+    assert SeriesLibrary(connection).read_all_series() == [THE_EXPANSE]
     connection.close()
 
 
